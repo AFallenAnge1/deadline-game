@@ -51,7 +51,7 @@
     }
     if (['sum', 'average', 'max', 'min', 'count', 'counta'].includes(target.kind)) return call(target.kind.toUpperCase(), [target.range]);
     if (target.kind === 'spread') return { fn: null, args: [], formula: `MAX(${target.range})-MIN(${target.range})` };
-    if (target.kind === 'type') return { fn: null, args: [], formula: String(target.value) };
+    if (target.kind === 'type' || target.kind === 'text') return { fn: null, args: [], formula: String(target.value) };
     return { fn: null, args: [], formula: target.refs.join(SIGNS[target.kind][0]) };
   }
 
@@ -174,7 +174,7 @@
 
     const typed = mine === null ? shown(task, target.cell) : '=' + mine;
     const args = mine !== null && goal.fn ? spans(typed, goal.fn) : [];
-    const answerText = goal.fn === null && target.kind === 'type' ? goal.formula : '=' + goal.formula;
+    const answerText = goal.fn === null && (target.kind === 'type' || target.kind === 'text') ? goal.formula : '=' + goal.formula;
     let found = false;
 
     if (args.length) {
@@ -229,7 +229,7 @@
       }
       if (!found) say(`Every piece reads the right place, so the trouble is around them. ${issue}`, { formula: typed });
     } else {
-      say(`Let's look at ${target.cell} together. ${issue}${target.kind === 'type' ? '' : " We'll build it one step at a time."}`, { formula: typed, bad: [target.cell], cells: [target.cell] });
+      say(`Let's look at ${target.cell} together. ${issue}${target.kind === 'type' || target.kind === 'text' ? '' : " We'll build it one step at a time."}`, { formula: typed, bad: [target.cell], cells: [target.cell] });
       if (goal.fn) {
         const starts = spans(answerText, goal.fn);
         say(`Start with =${goal.fn}( . Then I'll show you what goes inside.`, { formula: `=${goal.fn}(`, mark: [1, goal.fn.length + 1] });
@@ -242,7 +242,7 @@
         const need = describe(target.range, true);
         say(`First the biggest: MAX of ${need.words}.`, { formula: answerText, mark: [1, answerText.indexOf('-')], ...at(need, 'good') });
         say(`Then a minus sign, and the smallest: MIN of the same list.`, { formula: answerText, mark: [answerText.indexOf('-'), answerText.length], ...at(need, 'good') });
-      } else if (target.kind !== 'type') {
+      } else if (target.kind !== 'type' && target.kind !== 'text') {
         target.refs.forEach(ref => {
           const need = describe(ref);
           // The answer may write the cell with $ signs.
@@ -256,8 +256,9 @@
       }
     }
 
-    const result = XQPractice.answer(mission, target.cell, goal.formula, target.kind === 'type');
-    say(target.kind === 'type'
+    const typedAnswer = target.kind === 'type' || target.kind === 'text';
+    const result = XQPractice.answer(mission, target.cell, goal.formula, typedAnswer);
+    say(typedAnswer
       ? `${target.cell} should hold just ${result}. Now close this and type it yourself.`
       : `Put together it reads like this, and ${target.cell} shows ${result}. Now close this and type it yourself.`,
       { formula: answerText, good: [target.cell], values: { [home]: result }, happy: true });

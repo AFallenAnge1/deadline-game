@@ -2,7 +2,7 @@
  * Checker for beginner missions: typing a value, simple sums, SUM, AVERAGE, times, take-away,
  * MAX, MIN, COUNT, COUNTA and the gap between MAX and MIN.
  *
- * target = { cell, kind: 'type'|'add'|'sum'|'average'|'multiply'|'left'|'max'|'min'|'count'|'counta'|'spread'|'divide',
+ * target = { cell, kind: 'type'|'text'|'add'|'sum'|'average'|'multiply'|'left'|'max'|'min'|'count'|'counta'|'spread'|'divide',
  *            refs:[cells], range?, value?, formula?, lock?:[{ ref, row?, col? }] }   lock = what must not move when copied
  */
 (function () {
@@ -14,7 +14,7 @@
   const list = cells => cells.length > 3 ? `${cells[0]} to ${cells[cells.length - 1]}` : cells.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
   function expectedValue(mission, target) {
-    if (target.kind === 'type') return target.value;
+    if (target.kind === 'type' || target.kind === 'text') return target.value;
     const filled = target.refs.map(ref => mission.fixed[ref]).filter(v => v !== undefined);
     if (target.kind === 'counta') return filled.length;
     const n = filled.filter(v => typeof v === 'number');
@@ -71,7 +71,12 @@
     const right = typeof cell.v === 'number' && Math.abs(cell.v - want) < 0.005;
     const empty = cell.v === undefined && !cell.err && !cell.f;
 
-    if (empty) return done('empty', target.kind === 'type' ? 'Still empty. Type the number here.' : 'Still empty. Put a formula here.');
+    if (empty) return done('empty', target.kind === 'type' ? 'Still empty. Type the number here.' : target.kind === 'text' ? 'Still empty. Type the words here.' : 'Still empty. Put a formula here.');
+    if (target.kind === 'text') {
+      if (cell.f) return done('textformula', 'This is a formula. Just type the words, with no = in front.');
+      if (String(cell.v).trim().toLowerCase() === String(want).toLowerCase()) return [];
+      return done('wrongtext', `This says "${cell.err || cell.v}", but the paper says "${want}".`);
+    }
     if (target.kind === 'type') {
       if (right) return [];
       if (Number(cell.v) === want) return done('astext', 'Excel is treating this as words, not a number. Delete it and type just the digits.');

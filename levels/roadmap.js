@@ -6,7 +6,6 @@
   const plan = (topic, icon, about, exams = [], status = 'Not built yet') => ({ topic, icon, about, exams, status });
 
   window.XQ_ROADMAP = {
-    paper: plan('Paper to spreadsheet', 'sheet', 'Turn information on paper into a clean sheet you build yourself.'),
     workbooks: plan('Sheets and workbooks', 'sheet', 'Move around, set up pages and get a file ready to send.', ['MO-210']),
     advcharts: plan('Advanced charts', 'forecast', 'Two-axis, waterfall and combo charts.', ['MO-211']),
     datatools: plan('Data tools', 'table', 'Validation, duplicates, subtotals and Flash Fill.', ['MO-211']),

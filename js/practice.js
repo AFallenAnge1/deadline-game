@@ -505,7 +505,8 @@
         .filter(s => s.cells.length);
       sound(wrong.length ? 'wrong' : 'good');
       if (!wrong.length) {
-        return tell(`✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Now copy it into the other yellow cells.`, true);
+        const typedOnly = task.targets.every(t => t.kind === 'type' || t.kind === 'text');
+        return tell(typedOnly ? `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Keep going: the other yellow boxes are still empty.` : `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Now copy it into the other yellow cells.`, true);
       }
       tell(wrong.slice(0, 2).map(s => `<div><code>${esc(s.cells.join(', '))}</code> ${esc(s.text)}</div>`).join(''));
       const why = $('.try-why');
@@ -540,7 +541,14 @@
       }
       if (me.view !== mission.taskSheet) switchTo(mission.taskSheet);
       const at = F.parseCell(ref);
-      select(move ? F.numToCol(at.col) + (at.row + 1) : ref);
+      // As in Excel: Tab moves right, and Enter after a run of Tabs drops to the row below where the run began.
+      if (move === 'right') {
+        me.returnCol = me.returnCol || at.col;
+        select(F.numToCol(at.col + 1) + at.row);
+      } else if (move) {
+        select(F.numToCol(me.returnCol || at.col) + (at.row + 1));
+        me.returnCol = null;
+      } else select(ref);
       judge();
       return true;
     }
@@ -574,6 +582,7 @@
       const ref = hit.dataset.t.slice(5);
       if (wantsReference()) { me.drag = { point: true, from: ref, to: ref, sheet: me.view }; return redraw(); }
       if (me.editing && !commit(false)) return;
+      me.returnCol = null;
       if (me.view === mission.taskSheet) select(ref);
     });
     box.addEventListener('pointerover', e => {
@@ -632,7 +641,7 @@
       const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        if (me.editing) commit(e.key === 'Enter');
+        if (me.editing) commit(e.key === 'Enter' ? true : 'right');
         else if (me.view === mission.taskSheet) {
           const at = F.parseCell(me.selected);
           select(F.numToCol(at.col + (e.key === 'Tab' ? 1 : 0)) + (at.row + (e.key === 'Enter' ? 1 : 0)));
@@ -714,7 +723,7 @@
   // What a cell would show with this formula, on an untouched copy of the mission.
   function answer(mission, ref, formula, typed) {
     const sheets = makeSheets(mission);
-    sheets[mission.taskSheet][ref] = typed ? { v: Number(formula) } : { f: formula };
+    sheets[mission.taskSheet][ref] = typed ? { v: formula !== '' && !isNaN(Number(formula)) ? Number(formula) : formula } : { f: formula };
     return String(display((mission.taskCells[ref] || {}).s, resultOf(sheets, mission.taskSheet, ref)));
   }
 
