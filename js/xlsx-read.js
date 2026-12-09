@@ -1,0 +1,320 @@
+/* Reads an uploaded .xlsx entirely in the browser: values, formulas, names, tables, conditional formats, PivotTables and charts. */
+(function () {
+  'use strict';
+
+  class UploadError extends Error {}
+
+  async function inflate(bytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new UploadError('This browser is too old to open Excel files. Use a current Microsoft Edge or Google Chrome.');
+    }
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function unzip(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(buffer);
+    if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
+      throw new UploadError('That file is an old .xls or is password-protected. In Excel use File > Save As > "Excel Workbook (.xlsx)", with no password.');
+    }
+    let end = -1;
+    for (let i = bytes.length - 22; i >= 0 && i > bytes.length - 70000; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    }
+    if (end < 0) throw new UploadError('That is not an Excel workbook. Upload the .xlsx file you saved from Excel.');
+    const count = view.getUint16(end + 10, true);
+    let p = view.getUint32(end + 16, true);
+    const dec = new TextDecoder();
+    const entries = {};
+    for (let n = 0; n < count; n++) {
+      const method = view.getUint16(p + 10, true);
+      const size = view.getUint32(p + 20, true);
+      const nameLen = view.getUint16(p + 28, true);
+      const skip = view.getUint16(p + 30, true) + view.getUint16(p + 32, true);
+      const local = view.getUint32(p + 42, true);
+      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      entries[name] = { method, data: bytes.subarray(start, start + size) };
+      p += 46 + nameLen + skip;
+    }
+    return {
+      async text(name) {
+        const e = entries[name];
+        if (!e) return null;
+        return dec.decode(e.method === 0 ? e.data : await inflate(e.data));
+      }
+    };
+  }
+
+  const xml = text => new DOMParser().parseFromString(text, 'application/xml');
+  const all = (node, name) => Array.from(node.getElementsByTagNameNS('*', name));
+  const first = (node, name) => node.getElementsByTagNameNS('*', name)[0] || null;
+  const textOf = node => all(node, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+
+  function resolvePath(base, target) {
+    if (target.startsWith('/')) return target.slice(1);
+    const parts = base.split('/').slice(0, -1);
+    for (const seg of target.split('/')) {
+      if (seg === '..') parts.pop(); else if (seg !== '.') parts.push(seg);
+    }
+    return parts.join('/');
+  }
+
+  async function rels(zip, partPath) {
+    const i = partPath.lastIndexOf('/');
+    const text = await zip.text(partPath.slice(0, i) + '/_rels/' + partPath.slice(i + 1) + '.rels');
+    const map = {};
+    if (text) {
+      for (const r of all(xml(text), 'Relationship')) {
+        map[r.getAttribute('Id')] = { type: r.getAttribute('Type'), path: resolvePath(partPath, r.getAttribute('Target')) };
+      }
+    }
+    return map;
+  }
+
+  function readSheet(doc, shared) {
+    const cells = {};
+    const masters = {};
+    const children = [];
+    const arrays = [];
+    for (const c of all(doc, 'c')) {
+      const ref = c.getAttribute('r');
+      const type = c.getAttribute('t');
+      const vNode = first(c, 'v');
+      const fNode = first(c, 'f');
+      const cell = {};
+      if (type === 'inlineStr') cell.v = textOf(c);
+      else if (vNode) {
+        const raw = vNode.textContent;
+        if (type === 's') cell.v = shared[Number(raw)];
+        else if (type === 'str') cell.v = raw;
+        else if (type === 'e') cell.err = raw;
+        else if (type === 'b') cell.v = raw === '1';
+        else cell.v = Number(raw);
+      }
+      if (fNode) {
+        const kind = fNode.getAttribute('t');
+        if (kind === 'shared') {
+          const si = fNode.getAttribute('si');
+          if (fNode.textContent) { masters[si] = { ref, f: fNode.textContent }; cell.f = fNode.textContent; }
+          else children.push({ ref, si });
+        } else {
+          cell.f = fNode.textContent;
+          if (kind === 'array' && fNode.getAttribute('ref')) arrays.push({ anchor: ref, range: fNode.getAttribute('ref') });
+        }
+      }
+      cells[ref] = cell;
+    }
+    for (const { ref, si } of children) {
+      const m = masters[si];
+      if (!m) continue;
+      const a = XQFormula.parseCell(m.ref), b = XQFormula.parseCell(ref);
+      cells[ref].f = XQFormula.shift(m.f, b.row - a.row, b.col - a.col);
+    }
+    // One formula that fills a block (dynamic array / Ctrl+Shift+Enter): share it with every cell it covers.
+    for (const { anchor, range } of arrays) {
+      const [s, e] = range.split(':').map(XQFormula.parseCell);
+      if (!e) continue;
+      for (let r = s.row; r <= e.row; r++) {
+        for (let c = s.col; c <= e.col; c++) {
+          const ref = XQFormula.numToCol(c) + r;
+          const cell = cells[ref] = cells[ref] || {};
+          cell.f = cells[anchor].f;
+          cell.spill = { row: r - s.row, col: c - s.col, rows: e.row - s.row + 1, cols: e.col - s.col + 1 };
+        }
+      }
+    }
+    return cells;
+  }
+
+  function readFormats(doc) {
+    const out = [];
+    // The newer extension copies keep their range in a child element, so they have no sqref attribute.
+    for (const block of all(doc, 'conditionalFormatting')) {
+      const sqref = block.getAttribute('sqref');
+      if (!sqref) continue;
+      for (const rule of all(block, 'cfRule')) {
+        out.push({
+          ranges: sqref.split(/\s+/),
+          type: rule.getAttribute('type'),
+          operator: rule.getAttribute('operator'),
+          rank: Number(rule.getAttribute('rank') || 0),
+          percent: rule.getAttribute('percent') === '1',
+          bottom: rule.getAttribute('bottom') === '1',
+          formulas: all(rule, 'formula').map(f => f.textContent)
+        });
+      }
+    }
+    return out;
+  }
+
+  // One PivotTable: which column headers sit in Rows, Columns and Values, and which items are filtered away.
+  async function readPivot(zip, path, sheet) {
+    const text = await zip.text(path);
+    if (!text) return null;
+    const doc = xml(text);
+    const cacheRel = Object.values(await rels(zip, path)).find(r => r.type.endsWith('/pivotCacheDefinition'));
+    const cacheText = cacheRel && await zip.text(cacheRel.path);
+    if (!cacheText) return null;
+    const cache = xml(cacheText);
+    const fields = all(cache, 'cacheField').map(f => {
+      const shared = first(f, 'sharedItems');
+      return { name: f.getAttribute('name'), items: shared ? Array.from(shared.children).map(i => i.getAttribute('v')) : [] };
+    });
+    const settings = all(first(doc, 'pivotFields') || doc, 'pivotField').map(f => all(f, 'item').filter(i => i.hasAttribute('x'))
+      .map(i => ({ at: Number(i.getAttribute('x')), hidden: i.getAttribute('h') === '1' })));
+    const axis = (box, tag, attribute) => {
+      const node = first(doc, box);
+      return node ? all(node, tag).map(n => Number(n.getAttribute(attribute))).filter(n => n >= 0).map(n => fields[n].name) : [];
+    };
+    const visible = {};
+    settings.forEach((list, i) => {
+      if (list.some(item => item.hidden)) visible[fields[i].name] = list.filter(item => !item.hidden).map(item => fields[i].items[item.at]);
+    });
+    for (const page of all(doc, 'pageField')) {
+      const i = Number(page.getAttribute('fld'));
+      const picked = page.getAttribute('item');
+      if (picked !== null && settings[i][Number(picked)]) visible[fields[i].name] = [fields[i].items[settings[i][Number(picked)].at]];
+    }
+    const source = first(cache, 'worksheetSource');
+    return {
+      sheet,
+      rows: axis('rowFields', 'field', 'x'),
+      cols: axis('colFields', 'field', 'x'),
+      data: all(doc, 'dataField').map(d => {
+        const how = d.getAttribute('subtotal') || 'sum';
+        return { field: fields[Number(d.getAttribute('fld'))].name, how: how === 'countNums' ? 'count' : how };
+      }),
+      visible,
+      source: source ? { sheet: source.getAttribute('sheet') || '', ref: source.getAttribute('ref'), name: source.getAttribute('name') } : null
+    };
+  }
+
+  // The charts drawn on one sheet: their kind, the cells each series reads, and a typed title.
+  async function readCharts(zip, drawing, sheet) {
+    const out = [];
+    for (const rel of Object.values(await rels(zip, drawing))) {
+      if (!rel.type.endsWith('/chart')) continue;
+      const text = await zip.text(rel.path);
+      const chart = text && first(xml(text), 'chart');
+      if (!chart) continue;
+      const plot = first(chart, 'plotArea');
+      const kind = plot && Array.from(plot.children).find(n => n.localName.endsWith('Chart'));
+      if (!kind) continue;
+      let type = kind.localName.replace(/(3D)?Chart$/, '');
+      if (type === 'bar') type = (first(kind, 'barDir') || { getAttribute: () => 'col' }).getAttribute('val') === 'bar' ? 'bar' : 'column';
+      const formula = (series, tag) => {
+        const node = first(series, tag);
+        const f = node && first(node, 'f');
+        return f ? f.textContent : null;
+      };
+      // Axis titles sit deeper down; only a direct child is the chart's own title.
+      const title = Array.from(chart.children).find(n => n.localName === 'title');
+      const words = title && first(title, 'tx');
+      out.push({
+        sheet,
+        type,
+        dataLabels: all(plot, 'showVal').some(n => n.getAttribute('val') !== '0'),
+        series: all(plot, 'ser').map(s => ({ labels: formula(s, 'cat'), values: formula(s, 'val') })),
+        title: words ? all(words, first(words, 'strRef') ? 'v' : 't').map(t => t.textContent).join('').trim() : ''
+      });
+    }
+    return out;
+  }
+
+  // Built-in number formats the file refers to by number only.
+  const BUILTIN = { 5: '$#,##0', 6: '$#,##0', 7: '$#,##0.00', 8: '$#,##0.00', 9: '0%', 10: '0.00%', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 22: 'm/d/yyyy h:mm', 42: '$ #,##0', 44: '$ #,##0.00' };
+
+  // One look for each style number a cell can carry.
+  function readStyles(text) {
+    if (!text) return [];
+    const doc = xml(text);
+    const list = (box, tag) => { const node = first(doc, box); return node ? Array.from(node.children).filter(n => n.localName === tag) : []; };
+    const codes = {};
+    for (const n of list('numFmts', 'numFmt')) codes[n.getAttribute('numFmtId')] = n.getAttribute('formatCode');
+    const bold = list('fonts', 'font').map(f => { const b = first(f, 'b'); return !!b && b.getAttribute('val') !== '0'; });
+    const fill = list('fills', 'fill').map(f => { const p = first(f, 'patternFill'); return !!first(f, 'gradientFill') || (!!p && !['none', 'gray125', null].includes(p.getAttribute('patternType'))); });
+    const border = list('borders', 'border').map(b => ['left', 'right', 'top', 'bottom'].every(side => { const e = first(b, side) || first(b, side === 'left' ? 'start' : side === 'right' ? 'end' : side); return !!e && !!e.getAttribute('style'); }));
+    return list('cellXfs', 'xf').map(x => {
+      const id = x.getAttribute('numFmtId') || '0';
+      const align = first(x, 'alignment');
+      return {
+        bold: !!bold[Number(x.getAttribute('fontId') || 0)],
+        fill: !!fill[Number(x.getAttribute('fillId') || 0)],
+        border: !!border[Number(x.getAttribute('borderId') || 0)],
+        align: align ? align.getAttribute('horizontal') : null,
+        numFmt: codes[id] || BUILTIN[id] || 'General'
+      };
+    });
+  }
+
+  // How the sheet looks: cell styles, column widths, merged cells, hidden rows.
+  function readLook(book, name, doc, styles) {
+    const cells = book.styles[name] = {};
+    for (const c of all(doc, 'c')) cells[c.getAttribute('r')] = styles[Number(c.getAttribute('s') || 0)] || {};
+    const widths = book.widths[name] = {};
+    for (const col of all(doc, 'col')) {
+      const last = Math.min(Number(col.getAttribute('max')), 100);
+      for (let n = Number(col.getAttribute('min')); n <= last; n++) widths[n] = Number(col.getAttribute('width'));
+    }
+    book.merges[name] = all(doc, 'mergeCell').map(m => m.getAttribute('ref'));
+    book.hidden[name] = all(doc, 'row').filter(row => row.getAttribute('hidden') === '1').map(row => Number(row.getAttribute('r')));
+    if (all(doc, 'filterColumn').length) book.filtered[name] = true;
+  }
+
+  async function read(buffer) {
+    const zip = await unzip(buffer);
+    const wbText = await zip.text('xl/workbook.xml');
+    if (!wbText) throw new UploadError('That is not an .xlsx workbook. In Excel use File > Save As > "Excel Workbook (.xlsx)".');
+    const wb = xml(wbText);
+    const wbRels = await rels(zip, 'xl/workbook.xml');
+
+    const sstText = await zip.text('xl/sharedStrings.xml');
+    const shared = sstText ? all(xml(sstText), 'si').map(textOf) : [];
+
+    const book = { sheets: {}, names: {}, tables: {}, formats: {}, pivots: [], charts: [], styles: {}, widths: {}, merges: {}, hidden: {}, filtered: {} };
+    const styles = readStyles(await zip.text('xl/styles.xml'));
+    for (const d of all(wb, 'definedName')) book.names[d.getAttribute('name').toUpperCase()] = d.textContent;
+
+    for (const s of all(wb, 'sheet')) {
+      const rid = s.getAttribute('r:id');
+      const name = s.getAttribute('name');
+      const path = wbRels[rid] && wbRels[rid].path;
+      const text = path && await zip.text(path);
+      if (!text) continue;
+      const doc = xml(text);
+      book.sheets[name] = readSheet(doc, shared);
+      book.formats[name] = readFormats(doc);
+      readLook(book, name, doc, styles);
+
+      for (const rel of Object.values(await rels(zip, path))) {
+        if (rel.type.endsWith('/pivotTable')) {
+          const pivot = await readPivot(zip, rel.path, name);
+          if (pivot) book.pivots.push(pivot);
+        }
+        if (rel.type.endsWith('/drawing')) book.charts.push(...await readCharts(zip, rel.path, name));
+        if (!rel.type.endsWith('/table')) continue;
+        const t = first(xml(await zip.text(rel.path)), 'table') || xml(await zip.text(rel.path)).documentElement;
+        if (all(t, 'filterColumn').length) book.filtered[name] = true;
+        const table = {
+          sheet: name,
+          ref: t.getAttribute('ref'),
+          headerRows: Number(t.getAttribute('headerRowCount') || 1),
+          totalsRows: Number(t.getAttribute('totalsRowCount') || 0),
+          columns: all(t, 'tableColumn').map(c => c.getAttribute('name')),
+          totals: Object.fromEntries(all(t, 'tableColumn').map(c => [c.getAttribute('name'), c.getAttribute('totalsRowFunction')]))
+        };
+        book.tables[(t.getAttribute('displayName') || t.getAttribute('name')).toUpperCase()] = table;
+      }
+    }
+    // A PivotTable built on a Table names the Table instead of its cells.
+    for (const p of book.pivots) {
+      const table = p.source && p.source.name && book.tables[p.source.name.toUpperCase()];
+      if (table) p.source = { sheet: table.sheet, ref: table.ref };
+    }
+    return book;
+  }
+
+  window.XQXlsxRead = { read, UploadError };
+})();
