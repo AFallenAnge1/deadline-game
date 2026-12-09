@@ -132,7 +132,7 @@
     wireSteps(level);
     on('[data-chapter]', 'click', el => learn(level, el.dataset.chapter));
     // After a chapter: the basics lead to Task 1, and each task demo leads to trying it yourself.
-    const after = { basics: 'Show me Task 1 →', file: 'To the warm-up →', tricks: 'To the challenge →' };
+    const after = { basics: level.guided.tasks[0].demo ? 'Show me Task 1 →' : 'Try Task 1 →', file: 'To the warm-up →', tricks: 'To the challenge →' };
     XQTour.start({
       container: document.getElementById('tour'),
       tour,
@@ -142,7 +142,7 @@
         p.learned[done] = true;
         persist();
         const task = level.guided.tasks.findIndex(t => t.demo === done);
-        if (done === 'basics') learn(level, level.guided.tasks[0].demo);
+        if (done === 'basics') level.guided.tasks[0].demo ? learn(level, level.guided.tasks[0].demo) : practice(level, 0);
         else if (task >= 0) practice(level, task);
         else work(level, done === 'tricks' ? 'challenge' : 'guided');
       }
@@ -183,8 +183,10 @@
         chip.textContent = `✓ Task ${n + 1}: ${all[n].title}`;
       },
       buttons: next
-        ? [{ label: `Try Task ${i + 2}`, go: () => practice(level, i + 1) },
-          { label: `Watch Pip do Task ${i + 2} →`, primary: true, go: () => learn(level, next.demo) }]
+        ? (next.demo
+          ? [{ label: `Try Task ${i + 2}`, go: () => practice(level, i + 1) },
+            { label: `Watch Pip do Task ${i + 2} →`, primary: true, go: () => learn(level, next.demo) }]
+          : [{ label: `Try Task ${i + 2} →`, primary: true, go: () => practice(level, i + 1) }])
         : [{ label: 'Now do it in real Excel →', primary: true, go: () => work(level, 'guided') }]
     });
   }

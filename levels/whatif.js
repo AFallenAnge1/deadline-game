@@ -1,0 +1,114 @@
+/* MISSION CONTENT: What-if analysis. Change a guess, watch the answer: profit, scenarios, break-even and the price that hits a goal. */
+(function () {
+  'use strict';
+
+  const price = r => r.pick([10, 12, 15, 20]);
+  const unitCost = r => r.pick([4, 5, 6, 7]);
+  const units = r => r.pick([200, 250, 300, 400]);
+  const fixedCost = r => r.pick([600, 800, 1000, 1200]);
+  const money = 'inputMoney';
+
+  // Profit from a price, a cost per item, how many are sold and the fixed costs.
+  const profit = XQKit.calc({
+    inputs: [['Price each', price, money], ['Cost each', unitCost, money], ['Units sold', units], ['Fixed costs', fixedCost, money]],
+    answer: 'Profit',
+    formula: c => `(${c.ref(0)}-${c.ref(1)})*${c.ref(2)}-${c.ref(3)}`,
+    parts: c => [[`(${c.ref(0)}-${c.ref(1)})`, 'What one item earns after its own cost.'], [`*${c.ref(2)}`, 'Times how many were sold.'], [`-${c.ref(3)}`, 'Then take away the fixed costs.']],
+    tries: c => [{ [c.ref(0)]: c.v(0) + 3 }, { [c.ref(2)]: c.v(2) + 50 }],
+    text: c => 'What profit does this plan make? Each item earns its price minus its cost, times the units sold, minus the fixed costs.',
+    hints: c => ['Earnings per item first, then times the units, then take off the fixed costs.', `(${c.ref(0)}-${c.ref(1)})*${c.ref(2)}-${c.ref(3)}`, `=(${c.ref(0)}-${c.ref(1)})*${c.ref(2)}-${c.ref(3)}`]
+  });
+
+  // The same plan under a few guesses of how many will sell.
+  const scenarios = (names, spread) => XQKit.table({
+    inputs: [['Price each', price, money], ['Cost each', unitCost, money], ['Fixed costs', fixedCost, money]],
+    heads: ['Scenario', 'Units sold', 'Profit'], reads: ['B'], styles: ['input', 'input'],
+    rows: random => { const base = units(random); return names.map((n, i) => [n, Math.round(base * spread[i])]); },
+    formula: (r, c) => `(${c.inputs[0].fixed}-${c.inputs[1].fixed})*B${r}-${c.inputs[2].fixed}`,
+    parts: (r, c) => [[`(${c.inputs[0].fixed}-${c.inputs[1].fixed})`, 'What one item earns. The $ keeps these inputs fixed when you copy down.'], [`*B${r}`, 'Times the units of THIS scenario.'], [`-${c.inputs[2].fixed}`, 'Take off the fixed costs.']],
+    tries: (r, c) => [{ ['B' + r]: 100 }, { ['B' + r]: 500 }],
+    text: c => 'Show the profit for each scenario. The price, cost and fixed costs stay the same, only the units change.',
+    hints: c => ['Pin the price, cost and fixed costs with $ (F4) so they stay put when you copy.', `Earn per item, times this row's units, minus fixed costs.`, `=(${c.inputs[0].fixed}-${c.inputs[1].fixed})*B${c.first}-${c.inputs[2].fixed}`]
+  });
+
+  // How many items must sell before the money in equals the money out?
+  const breakEven = XQKit.calc({
+    inputs: [['Price each', price, money], ['Cost each', unitCost, money], ['Fixed costs', fixedCost, money]],
+    answer: 'Break-even units', format: 'number',
+    formula: c => `ROUNDUP(${c.ref(2)}/(${c.ref(0)}-${c.ref(1)}),0)`,
+    parts: c => [[`${c.ref(2)}/(${c.ref(0)}-${c.ref(1)})`, 'Fixed costs divided by what each item earns.'], ['ROUNDUP(..., 0)', 'You cannot sell part of an item, so round UP to a whole number.']],
+    tries: c => [{ [c.ref(2)]: c.v(2) + 400 }, { [c.ref(0)]: c.v(0) + 5 }],
+    text: c => 'How many items must be sold to just cover the fixed costs? Divide the fixed costs by what one item earns, and round UP to a whole item.',
+    hints: c => ['Fixed costs divided by (price minus cost).', 'ROUNDUP(number, 0) makes it a whole number, rounding up.', `=ROUNDUP(${c.ref(2)}/(${c.ref(0)}-${c.ref(1)}),0)`]
+  });
+
+  // Goal seek by algebra: which price gives the profit we want?
+  const goalPrice = XQKit.calc({
+    inputs: [['Cost each', unitCost, money], ['Units sold', units], ['Fixed costs', fixedCost, money], ['Profit wanted', r => r.pick([500, 1000, 1500]), money]],
+    answer: 'Price needed',
+    formula: c => `(${c.ref(3)}+${c.ref(2)})/${c.ref(1)}+${c.ref(0)}`,
+    parts: c => [[`(${c.ref(3)}+${c.ref(2)})`, 'The profit wanted plus the fixed costs is what the items must earn.'], [`/${c.ref(1)}`, 'Spread over the units sold: what each must earn.'], [`+${c.ref(0)}`, 'Add back the cost of each item.']],
+    tries: c => [{ [c.ref(3)]: c.v(3) + 500 }, { [c.ref(1)]: c.v(1) + 100 }],
+    text: c => 'What price per item gives the profit wanted? Think backwards: (profit wanted + fixed costs) divided by the units is what each item must earn. Then add the cost back.',
+    hints: c => ['Goal Seek does this by trial. You can also work it backwards with a formula.', '(profit wanted + fixed costs) / units + cost each', `=(${c.ref(3)}+${c.ref(2)})/${c.ref(1)}+${c.ref(0)}`]
+  });
+
+  // Sales next year if growth is 5%, 10%...
+  const growth = rates => XQKit.table({
+    inputs: [['Sales now', r => r.pick([1000, 1500, 2000, 2500]), money]],
+    heads: ['Growth', 'Sales next year'], reads: ['A'], styles: ['inputPct'],
+    rows: () => rates.map(x => [x]),
+    formula: (r, c) => `${c.inputs[0].fixed}*(1+A${r})`,
+    parts: (r, c) => [[c.inputs[0].fixed, 'Sales now, pinned with $ so it stays put.'], [`(1+A${r})`, 'One plus the growth rate. 10% growth means 1.10 times as much.']],
+    tries: (r, c) => [{ ['A' + r]: 0.5 }, { ['A' + r]: 0 }],
+    text: c => 'Show next year\'s sales for each growth rate. Sales now stays the same, only the growth changes.',
+    hints: c => ['Sales times (1 + the growth rate).', `Pin the Sales now cell with $.`, `=${c.inputs[0].fixed}*(1+A${c.first})`]
+  });
+
+  const margin = XQKit.calc({
+    inputs: [['Price each', price, money], ['Cost each', unitCost, money]],
+    answer: 'Profit margin', format: 'percent',
+    formula: c => `(${c.ref(0)}-${c.ref(1)})/${c.ref(0)}`,
+    parts: c => [[`(${c.ref(0)}-${c.ref(1)})`, 'What one item earns.'], [`/${c.ref(0)}`, 'As a share of the price. That is the margin.']],
+    tries: c => [{ [c.ref(0)]: c.v(0) + 5 }],
+    text: c => 'What share of the price is profit? Divide what one item earns by the price. Format the answer as a percent.',
+    hints: c => ['Earnings per item divided by the price.', 'Excel shows 0.4 as 40% when the box is formatted as a percent.', `=(${c.ref(0)}-${c.ref(1)})/${c.ref(0)}`]
+  });
+
+  XQKit.level({
+    id: 'whatif', topic: 'What-if analysis', icon: 'branch', title: 'What if we charge more?',
+    exams: ['MO-211'], objective: 'MO-211 · What-if analysis: scenarios, break-even and working backwards to a goal',
+    fileName: 'WhatIf-Stand', heading: 'Plan the stand', sheet: 'Stand', sheetTitle: 'Lemonade stand: what if...?',
+    colWidths: [24, 16, 18, 14],
+    story: {
+      from: 'Theo, Lemonade stand owner',
+      messages: ['What if I charge a dollar more? What if fewer people come? What if it rains all week?', 'Last year I guessed every time, and guessing cost me a Saturday.', 'Set the sheet up so I can change a guess and watch the answer move.'],
+      button: 'Show me how to ask "what if".'
+    },
+    lesson: [
+      { title: 'Inputs and answers', text: 'Put every guess (price, cost, units) in its own cell. Every answer is a formula that points at them. Change one input and every answer follows.' },
+      { title: 'Scenarios side by side', text: 'List a few guesses (worst, base, best) and copy one formula across them. Pin the inputs that do not change with $.', formula: '=($B$5-$B$6)*B10-$B$7' },
+      { title: 'Break-even', text: 'The break-even point is where earnings equal costs. Fixed costs divided by what each item earns, rounded up to whole items.', formula: '=ROUNDUP(B7/(B5-B6),0)' },
+      { title: 'Goal Seek, by thinking backwards', text: 'Goal Seek (Data > What-If Analysis) hunts for the input that gives an answer you want. Often you can also turn the formula around yourself.' }
+    ],
+    guided: [['What is the profit?', profit], ['Three scenarios', scenarios(['Rainy', 'Normal', 'Sunny'], [0.6, 1, 1.4])], ['Break-even point', breakEven], ['Which price hits the goal?', goalPrice]],
+    challenge: [['The plan\'s profit', profit], ['Five scenarios', scenarios(['Awful', 'Bad', 'Normal', 'Good', 'Great'], [0.4, 0.7, 1, 1.3, 1.6])], ['Break-even', breakEven], ['Profit margin', margin], ['Sales under growth', growth([0.05, 0.1, 0.15, 0.2])]],
+    reactions: { win: 'Theo: "I changed one number and every answer moved. This is better than a crystal ball."', late: 'Theo: "Right, but the stand had already closed. Next summer!"', fail: 'Theo: "A couple of answers would not survive a what-if."' }
+  });
+
+  XQKit.tour('whatif', {
+    title: 'Ask "what if"', cols: [['A', 150], ['B', 100], ['C', 110]], rows: [1, 2, 3, 4, 5, 6],
+    cells: { A1: 'Price each', B1: '$12.00', A2: 'Cost each', B2: '$5.00', A3: 'Units sold', B3: '300', A4: 'Fixed costs', B4: '$800.00', A6: 'Profit', B6: '=(B1-B2)*B3-B4' },
+    say: [
+      ['A what-if sheet keeps every guess in its own box: price, cost, how many. The answers are formulas that point at them.', ['B1', 'B2', 'B3', 'B4']],
+      ['Profit is what one item earns, times how many sold, minus the fixed costs.', ['B6']],
+      ['Change the price in B1 and the profit changes by itself. That is asking "what if".', ['B1', 'B6']],
+      ['To compare guesses side by side, copy the same formula across a list of scenarios. Pin the inputs that stay the same with $.']
+    ],
+    tips: [
+      ['Tip: never type a guess inside a formula. Point at the cell that holds it, so you can change it later.'],
+      ['Tip: whole items cannot be split. ROUNDUP rounds up to the next whole number.'],
+      ['Tip: to go backwards from a goal, turn the formula around, or use Goal Seek. Good luck!']
+    ]
+  });
+})();

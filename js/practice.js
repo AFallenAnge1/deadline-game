@@ -176,6 +176,63 @@
       }
       if (node.name === 'NOT') return String(!truth(one(arg(0)))).toUpperCase();
 
+      // Rounding, counting and the money functions.
+      const listOf = i => { const v = evaluate(arg(i), env); return (v && v.values ? v.values : [v]).filter(x => typeof x === 'number'); };
+      const rounded = how => { const k = 10 ** (given(1) ? number(arg(1)) : 0), x = number(arg(0)); return Math.sign(x) * how(Math.abs(x) * k) / k; };
+      if (node.name === 'ROUND') return rounded(x => Math.round(x + 1e-9));
+      if (node.name === 'ROUNDUP') return rounded(x => Math.ceil(x - 1e-9));
+      if (node.name === 'ROUNDDOWN') return rounded(x => Math.floor(x + 1e-9));
+      if (['YEAR', 'MONTH', 'DAY'].includes(node.name)) {
+        const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(number(arg(0))) * 86400000);
+        return node.name === 'YEAR' ? d.getUTCFullYear() : node.name === 'MONTH' ? d.getUTCMonth() + 1 : d.getUTCDate();
+      }
+      if (node.name === 'ABS') return Math.abs(number(arg(0)));
+      if (node.name === 'INT') return Math.floor(number(arg(0)));
+      if (node.name === 'SQRT') return number(arg(0)) < 0 ? fail('#NUM!') : Math.sqrt(number(arg(0)));
+      if (node.name === 'POWER') return number(arg(0)) ** number(arg(1));
+      if (node.name === 'IFERROR') {
+        try { return one(arg(0)); } catch (e) { if (e instanceof CellError) return one(arg(1)); throw e; }
+      }
+      if (node.name === 'COUNTIF') { const wanted = one(arg(1)); return range(arg(0)).values.filter(v => matches(v, wanted)).length; }
+      if (node.name === 'AVERAGEIF') {
+        const look = range(arg(0)), wanted = one(arg(1)), from = given(2) ? range(arg(2)) : look;
+        const n = from.values.filter((v, j) => matches(look.values[j], wanted) && typeof v === 'number');
+        return n.length ? n.reduce((a, b) => a + b, 0) / n.length : fail('#DIV/0!');
+      }
+      if (node.name === 'SUMPRODUCT') {
+        const lists = node.args.map(a => { const v = evaluate(a, env); return v && v.values ? v.values : [v]; });
+        if (lists.some(l => l.length !== lists[0].length)) fail('#VALUE!');
+        return lists[0].reduce((s, _, j) => s + lists.reduce((p, l) => p * (typeof l[j] === 'number' ? l[j] : 0), 1), 0);
+      }
+      if (['PMT', 'FV', 'PV'].includes(node.name)) {
+        const r = number(arg(0)), n = number(arg(1)), a = number(arg(2)), b = given(3) ? number(arg(3)) : 0, type = given(4) ? number(arg(4)) : 0;
+        const g = (1 + r) ** n;
+        if (node.name === 'PMT') return n === 0 ? fail('#NUM!') : r === 0 ? -(a + b) / n : -(b + a * g) * r / ((1 + r * type) * (g - 1));
+        if (node.name === 'FV') return r === 0 ? -(b + a * n) : -(b * g + a * (1 + r * type) * (g - 1) / r);
+        return r === 0 ? -(b + a * n) : -(b + a * (1 + r * type) * (g - 1) / r) / g;
+      }
+      if (node.name === 'NPV') {
+        const r = number(arg(0)), flows = node.args.slice(1).flatMap((_, i) => listOf(i + 1));
+        return flows.length ? flows.reduce((s, v, i) => s + v / (1 + r) ** (i + 1), 0) : fail('#VALUE!');
+      }
+      if (node.name === 'IRR') {
+        const flows = listOf(0), at = r => flows.reduce((s, v, i) => s + v / (1 + r) ** i, 0);
+        let lo = -0.99, hi = 10;
+        if (flows.length < 2 || at(lo) * at(hi) > 0) fail('#NUM!');
+        for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (at(lo) * at(mid) <= 0) hi = mid; else lo = mid; }
+        return (lo + hi) / 2;
+      }
+      if (['SLOPE', 'INTERCEPT', 'FORECAST', 'FORECAST.LINEAR'].includes(node.name)) {
+        const forecast = node.name.startsWith('FORECAST');
+        const ys = range(arg(forecast ? 1 : 0)).values, xs = range(arg(forecast ? 2 : 1)).values;
+        if (ys.length !== xs.length || ys.length < 2) fail('#N/A');
+        const n = ys.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+        const sxx = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+        if (!sxx) fail('#DIV/0!');
+        const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / sxx, intercept = my - slope * mx;
+        return node.name === 'SLOPE' ? slope : node.name === 'INTERCEPT' ? intercept : intercept + slope * number(arg(0));
+      }
+
       // Text.
       const words = i => String(one(arg(i)) ?? '');
       const count = (i, otherwise) => { const n = given(i) ? number(arg(i)) : otherwise; return n < 0 ? fail('#VALUE!') : Math.floor(n); };
@@ -224,6 +281,7 @@
     const v = result.v;
     if (v === null || v === undefined) return '';
     if (typeof v !== 'number') return v;
+    if (['inputPct', 'answerPct'].includes(style)) return Math.round(v * 10000) / 100 + '%';
     if (['money', 'inputMoney', 'answer'].includes(style)) return money(v);
     if (style === 'date' || style === 'inputDate') return date(v);
     return plain(v);

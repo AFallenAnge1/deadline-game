@@ -105,11 +105,13 @@
       return { t: 'other', v: t.v };
     }
 
+    // A percent sign after a number means "divided by 100".
+    const percent = node => { while (isOp('%')) { p++; node = { t: 'bin', op: '/', a: node, b: { t: 'num', v: 100 } }; } return node; };
     function expr(min) {
-      let left = primary();
+      let left = percent(primary());
       while (peek() && peek().t === 'op' && PREC[peek().v] && PREC[peek().v] > min) {
         const op = tokens[p++].v;
-        left = { t: 'bin', op, a: left, b: expr(PREC[op]) };
+        left = { t: 'bin', op, a: left, b: percent(expr(PREC[op])) };
       }
       return left;
     }

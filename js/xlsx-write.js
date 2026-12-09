@@ -43,7 +43,7 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // Style names used by level files and the workbook builder.
-  const STYLE = { plain: 0, title: 1, header: 2, date: 3, money: 4, answer: 5, note: 6, label: 7, input: 8, inputMoney: 9, inputDate: 10, answerNumber: 11 };
+  const STYLE = { plain: 0, title: 1, header: 2, date: 3, money: 4, answer: 5, note: 6, label: 7, input: 8, inputMoney: 9, inputDate: 10, answerNumber: 11, inputPct: 12, answerPct: 13 };
 
   const STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
@@ -64,8 +64,8 @@
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
     '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="12">' +
-    [[0, 0, 0, 0], [0, 1, 0, 0], [0, 2, 2, 1], [165, 0, 0, 0], [164, 0, 0, 0], [164, 0, 3, 1], [0, 3, 0, 0], [0, 4, 0, 0], [0, 0, 4, 1], [164, 0, 4, 1], [165, 0, 4, 1], [0, 0, 3, 1]]
+    '<cellXfs count="14">' +
+    [[0, 0, 0, 0], [0, 1, 0, 0], [0, 2, 2, 1], [165, 0, 0, 0], [164, 0, 0, 0], [164, 0, 3, 1], [0, 3, 0, 0], [0, 4, 0, 0], [0, 0, 4, 1], [164, 0, 4, 1], [165, 0, 4, 1], [0, 0, 3, 1], [9, 0, 4, 1], [10, 0, 3, 1]]
       .map(([n, f, fi, b]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>`).join('') +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
