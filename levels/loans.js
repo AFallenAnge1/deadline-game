@@ -60,6 +60,14 @@
     text: () => 'The same maths works for saving. If you put the monthly saving aside every month and it earns the yearly rate, what is the pile worth at the end? That is FV.',
     hints: c => ['FV(rate per month, number of deposits, deposit).', 'Put a minus on the deposit.', `=FV(${c.ref(1)}/12,${c.ref(2)}*12,-${c.ref(0)})`]
   });
+  const howLong = XQKit.calc({
+    inputs: [['Loan amount', r => r.pick([8000, 12000, 18000]), 'inputMoney'], ['Yearly rate', r => r.pick([0.04, 0.06, 0.08]), 'inputPct'], ['Monthly payment', r => r.pick([250, 300, 400]), 'inputMoney']],
+    answer: 'Months to repay', format: 'number', formula: c => `NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`,
+    parts: c => [[`${c.ref(1)}/12`, 'Monthly rate.'], [`-${c.ref(2)}`, 'The payment, as money going out (negative).'], [c.ref(0), 'The loan. NPER answers how many monthly payments it takes to pay it off.']],
+    tries: c => [{ [c.ref(2)]: c.v(2) + 100 }, { [c.ref(0)]: c.v(0) + 3000 }],
+    text: () => 'Turn it around again: if you pay the monthly payment shown, how many MONTHS does it take to repay the loan? NPER counts the payments.',
+    hints: c => ['NPER(rate per month, payment, loan).', 'Put a minus on the payment.', `=NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`]
+  });
 
   XQKit.level({
     id: 'loans', topic: 'Loans and PMT', icon: 'money', title: 'The van costs how much a month?',
@@ -78,7 +86,7 @@
       { title: 'Interest and the opposites', text: 'Total repaid minus the loan is the interest. PV works backwards from a payment to a loan, and FV tells you what regular saving grows into.', example: '=PV(B6/12, B7*12, -B5)' }
     ],
     guided: [['The monthly payment', payment], ['Everything repaid', totalPaid], ['The price of the loan', interest], ['Payment at different rates', byRate([0.04, 0.06, 0.08])]],
-    challenge: [['The monthly payment', payment], ['Total interest', interest], ['Short loan or long loan?', byYears([3, 4, 5, 7])], ['What can I afford?', afford], ['Saving up instead', savings]],
+    challenge: [['The monthly payment', payment], ['Total interest', interest], ['Short loan or long loan?', byYears([3, 4, 5, 7])], ['What can I afford?', afford], ['Saving up instead', savings], ['How long to repay?', howLong]],
     reactions: { win: 'Lena: "I know exactly what the van costs. Time to order the flour."', late: 'Lena: "All right, but the dealer closed. I will call tomorrow."', fail: 'Lena: "Those payments would not match the dealer\'s numbers."' }
   });
 

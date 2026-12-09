@@ -20,7 +20,7 @@ window.XQ_TRACKS = [
     icon: 'exam',
     sections: [
       { name: 'Associate · MO-210', stops: ['firstday', 'workbooks', 'cells', 'references', 'functions', 'tables', 'charts', 'mock210'] },
-      { name: 'Expert · MO-211', stops: ['condformat', 'sumifs', 'xlookup', 'datatools', 'whatif', 'pivot', 'advcharts', 'mock211'] }
+      { name: 'Expert · MO-211', stops: ['condformat', 'sumifs', 'logic2', 'xlookup', 'lookups', 'dates', 'datatools', 'whatif', 'pivot', 'advcharts', 'mock211'] }
     ]
   },
   {

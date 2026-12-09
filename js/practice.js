@@ -93,7 +93,7 @@
     if (node.t === 'num' || node.t === 'str') return node.v;
     if (node.t === 'ref') return rangeOf(node, env);
     if (node.t === 'un') return node.op === '-' ? -number(node.a) : evaluate(node.a, env);
-    if (node.t === 'name') return fail('#NAME?');
+    if (node.t === 'name') return /^(TRUE|FALSE)$/i.test(node.v) ? node.v.toUpperCase() : fail('#NAME?');
     if (node.t === 'bin') {
       if (node.op === '&') return String(one(node.a) ?? '') + String(one(node.b) ?? '');
       if ('+-*/^'.includes(node.op)) {
@@ -233,6 +233,102 @@
         return node.name === 'SLOPE' ? slope : node.name === 'INTERCEPT' ? intercept : intercept + slope * number(arg(0));
       }
 
+      // Several conditions at once, and the biggest or smallest that pass them.
+      if (['COUNTIFS', 'AVERAGEIFS', 'MINIFS', 'MAXIFS'].includes(node.name)) {
+        const counting = node.name === 'COUNTIFS', from = counting ? 0 : 1;
+        const pick = counting ? null : range(arg(0));
+        if (node.args.length < from + 2 || (node.args.length - from) % 2) fail('#VALUE!');
+        let keep = null;
+        for (let i = from; i < node.args.length; i += 2) {
+          const look = range(arg(i)), wanted = one(arg(i + 1));
+          if (pick && look.values.length !== pick.values.length) fail('#VALUE!');
+          keep = (keep || look.values.map(() => true)).map((k, j) => k && matches(look.values[j], wanted));
+        }
+        if (counting) return keep.filter(Boolean).length;
+        const n = pick.values.filter((v, j) => keep[j] && typeof v === 'number');
+        if (node.name === 'AVERAGEIFS') return n.length ? n.reduce((a, b) => a + b, 0) / n.length : fail('#DIV/0!');
+        return n.length ? (node.name === 'MINIFS' ? Math.min(...n) : Math.max(...n)) : 0;
+      }
+      if (node.name === 'SWITCH') {
+        const value = one(arg(0)), lower = v => typeof v === 'string' ? v.toLowerCase() : v;
+        const pairs = Math.floor((node.args.length - 1) / 2);
+        for (let i = 0; i < pairs; i++) if (lower(one(arg(1 + 2 * i))) === lower(value)) return one(arg(2 + 2 * i));
+        return node.args.length % 2 === 0 ? one(arg(node.args.length - 1)) : fail('#N/A');
+      }
+      // Looking things up in a table.
+      if (['VLOOKUP', 'HLOOKUP'].includes(node.name)) {
+        const down = node.name === 'VLOOKUP', wanted = one(arg(0)), table = range(arg(1)), at = number(arg(2));
+        const width = table.c2 - table.c1 + 1, height = table.r2 - table.r1 + 1;
+        if (at < 1 || at > (down ? width : height)) fail('#REF!');
+        const keys = down ? Array.from({ length: height }, (_, r) => table.values[r * width]) : table.values.slice(0, width);
+        const lower = v => typeof v === 'string' ? v.toLowerCase() : v;
+        let found = -1;
+        if (given(3) && !truth(one(arg(3)))) found = keys.findIndex(k => lower(k) === lower(wanted));
+        else keys.forEach((k, i) => { if (typeof k === typeof wanted && k <= wanted && (found < 0 || k >= keys[found])) found = i; });
+        if (found < 0) fail('#N/A');
+        return down ? table.values[found * width + at - 1] : table.values[(at - 1) * width + found];
+      }
+      if (node.name === 'MATCH') {
+        const wanted = one(arg(0)), look = range(arg(1)), way = given(2) ? number(arg(2)) : 1;
+        const lower = v => typeof v === 'string' ? v.toLowerCase() : v;
+        let found = -1;
+        if (way === 0) found = look.values.findIndex(k => lower(k) === lower(wanted));
+        else look.values.forEach((k, i) => {
+          if (typeof k !== typeof wanted) return;
+          if (way > 0 ? k <= wanted && (found < 0 || k >= look.values[found]) : k >= wanted && (found < 0 || k <= look.values[found])) found = i;
+        });
+        return found < 0 ? fail('#N/A') : found + 1;
+      }
+      if (node.name === 'INDEX') {
+        const table = range(arg(0)), row = given(1) ? number(arg(1)) : 0, col = given(2) ? number(arg(2)) : 0;
+        const width = table.c2 - table.c1 + 1, height = table.r2 - table.r1 + 1;
+        // One row of cells takes its position along the row.
+        const r = height === 1 && !col ? 1 : row, c = height === 1 && !col ? row : col || 1;
+        if (r < 1 || r > height || c < 1 || c > width) fail('#REF!');
+        return table.values[(r - 1) * width + c - 1];
+      }
+      if (node.name === 'NPER') {
+        const r = number(arg(0)), pay = number(arg(1)), a = number(arg(2)), b = given(3) ? number(arg(3)) : 0;
+        if (r === 0) return pay === 0 ? fail('#NUM!') : -(a + b) / pay;
+        const top = pay - b * r, bottom = pay + a * r;
+        return top / bottom <= 0 ? fail('#NUM!') : Math.log(top / bottom) / Math.log(1 + r);
+      }
+      // Dates are counted in days from 1900, as in Excel.
+      const base = Date.UTC(1899, 11, 30), DAY = 86400000;
+      const serial = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - base) / DAY);
+      const when = i => new Date(base + Math.floor(number(arg(i))) * DAY);
+      if (node.name === 'DATE') return serial(number(arg(0)), number(arg(1)), number(arg(2)));
+      if (node.name === 'DATEVALUE') {
+        const text = String(one(arg(0)) ?? '');
+        const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(text) || /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(text);
+        if (!m) return fail('#VALUE!');
+        return /^\d{4}$/.test(m[1]) ? serial(+m[1], +m[2], +m[3]) : serial(+m[3], +m[1], +m[2]);
+      }
+      if (node.name === 'TODAY' || node.name === 'NOW') {
+        const t = new Date(), days = (Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - base) / DAY;
+        return node.name === 'TODAY' ? days : days + (t.getHours() * 3600 + t.getMinutes() * 60 + t.getSeconds()) / 86400;
+      }
+      if (['HOUR', 'MINUTE', 'SECOND'].includes(node.name)) {
+        const secs = Math.round((number(arg(0)) % 1) * 86400);
+        return node.name === 'HOUR' ? Math.floor(secs / 3600) % 24 : node.name === 'MINUTE' ? Math.floor(secs / 60) % 60 : secs % 60;
+      }
+      if (node.name === 'WEEKDAY') {
+        const sun = when(0).getUTCDay(), kind = given(1) ? number(arg(1)) : 1;
+        return kind === 2 ? (sun + 6) % 7 + 1 : kind === 3 ? (sun + 6) % 7 : sun + 1;
+      }
+      if (node.name === 'WORKDAY' || node.name === 'NETWORKDAYS') {
+        const off = new Set(given(2) ? range(arg(2)).values.filter(v => typeof v === 'number').map(Math.floor) : []);
+        const open = d => { const w = new Date(base + d * DAY).getUTCDay(); return w !== 0 && w !== 6 && !off.has(d); };
+        if (node.name === 'WORKDAY') {
+          let d = Math.floor(number(arg(0))), left = Math.abs(Math.trunc(number(arg(1)))); const step = number(arg(1)) < 0 ? -1 : 1;
+          while (left) { d += step; if (open(d)) left--; }
+          return d;
+        }
+        const a = Math.floor(number(arg(0))), b = Math.floor(number(arg(1))), lo = Math.min(a, b), hi = Math.max(a, b);
+        let n = 0; for (let d = lo; d <= hi; d++) if (open(d)) n++;
+        return a <= b ? n : -n;
+      }
+
       // Text.
       const words = i => String(one(arg(i)) ?? '');
       const count = (i, otherwise) => { const n = given(i) ? number(arg(i)) : otherwise; return n < 0 ? fail('#VALUE!') : Math.floor(n); };
@@ -283,7 +379,7 @@
     if (typeof v !== 'number') return v;
     if (['inputPct', 'answerPct'].includes(style)) return Math.round(v * 10000) / 100 + '%';
     if (['money', 'inputMoney', 'answer'].includes(style)) return money(v);
-    if (style === 'date' || style === 'inputDate') return date(v);
+    if (['date', 'inputDate', 'answerDate'].includes(style)) return date(v);
     return plain(v);
   }
 
