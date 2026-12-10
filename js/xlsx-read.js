@@ -160,13 +160,31 @@
     const cache = xml(cacheText);
     const fields = all(cache, 'cacheField').map(f => {
       const shared = first(f, 'sharedItems');
-      return { name: f.getAttribute('name'), items: shared ? Array.from(shared.children).map(i => i.getAttribute('v')) : [] };
+      const group = first(f, 'fieldGroup'), range = group && first(group, 'rangePr');
+      return {
+        name: f.getAttribute('name'),
+        items: shared ? Array.from(shared.children).map(i => i.getAttribute('v')) : [],
+        formula: f.getAttribute('formula'),
+        // Grouping a Date by months adds a field "Months (Date)" that stands for the Date itself.
+        base: group && group.getAttribute('base') !== null && range ? Number(group.getAttribute('base')) : null,
+        by: range ? range.getAttribute('groupBy') : null
+      };
     });
+    const groups = {}, calculated = {};
+    for (const f of fields) {
+      if (f.base !== null && fields[f.base]) {
+        (groups[fields[f.base].name] = groups[fields[f.base].name] || []).push(f.by);
+        f.name = fields[f.base].name;
+      }
+      if (f.formula) calculated[f.name] = f.formula;
+    }
     const settings = all(first(doc, 'pivotFields') || doc, 'pivotField').map(f => all(f, 'item').filter(i => i.hasAttribute('x'))
       .map(i => ({ at: Number(i.getAttribute('x')), hidden: i.getAttribute('h') === '1' })));
     const axis = (box, tag, attribute) => {
       const node = first(doc, box);
-      return node ? all(node, tag).map(n => Number(n.getAttribute(attribute))).filter(n => n >= 0).map(n => fields[n].name) : [];
+      const names = node ? all(node, tag).map(n => Number(n.getAttribute(attribute))).filter(n => n >= 0).map(n => fields[n].name) : [];
+      // Months and Years of one Date are still the one Date.
+      return names.filter((n, i) => names.indexOf(n) === i);
     };
     const visible = {};
     settings.forEach((list, i) => {
@@ -180,21 +198,54 @@
     const source = first(cache, 'worksheetSource');
     return {
       sheet,
+      name: doc.documentElement.getAttribute('name') || '',
       rows: axis('rowFields', 'field', 'x'),
       cols: axis('colFields', 'field', 'x'),
       data: all(doc, 'dataField').map(d => {
         const how = d.getAttribute('subtotal') || 'sum';
-        return { field: fields[Number(d.getAttribute('fld'))].name, how: how === 'countNums' ? 'count' : how };
+        return { field: fields[Number(d.getAttribute('fld'))].name, how: how === 'countNums' ? 'count' : how, show: d.getAttribute('showDataAs') || 'normal' };
       }),
+      groups, calculated, slicers: [], timelines: [], chart: false,
       visible,
       source: source ? { sheet: source.getAttribute('sheet') || '', ref: source.getAttribute('ref'), name: source.getAttribute('name') } : null
     };
   }
 
   // The charts drawn on one sheet: their kind, the cells each series reads, and a typed title.
-  async function readCharts(zip, drawing, sheet) {
+  // Waterfall, histogram, box and whisker, funnel, treemap and sunburst live in their own kind of part,
+  // and point at their cells through hidden names such as _xlchart.v1.26.
+  const NEWER = { waterfall: 'waterfall', boxWhisker: 'box', funnel: 'funnel', treemap: 'treemap', sunburst: 'sunburst', regionMap: 'map' };
+  function readChartEx(text, sheet, names) {
+    const doc = xml(text);
+    const series = first(doc, 'series');
+    if (!series) return null;
+    const layout = series.getAttribute('layoutId');
+    const type = layout === 'clusteredColumn' ? (first(series, 'binning') ? 'histogram' : 'column') : (NEWER[layout] || layout);
+    const where = f => {
+      const name = f && f.textContent.trim();
+      return name ? (names[name.toUpperCase()] || name) : null;
+    };
+    const dim = (tag, kinds) => all(doc, tag).filter(d => kinds.includes(d.getAttribute('type'))).map(d => where(first(d, 'f')))[0] || null;
+    const title = first(doc, 'title');
+    const labels = first(series, 'dataLabels');
+    const visible = labels && first(labels, 'visibility');
+    return {
+      sheet, type, kinds: [type],
+      dataLabels: !!labels && (!visible || visible.getAttribute('value') !== '0'),
+      series: [{ labels: dim('strDim', ['cat']), values: dim('numDim', ['val', 'size']) }],
+      title: title ? all(title, 'v').map(t => t.textContent).join('').trim() || all(title, 't').map(t => t.textContent).join('').trim() : ''
+    };
+  }
+
+  async function readCharts(zip, drawing, sheet, names = {}) {
     const out = [];
     for (const rel of Object.values(await rels(zip, drawing))) {
+      if (rel.type.endsWith('/chartEx')) {
+        const text = await zip.text(rel.path);
+        const found = text && readChartEx(text, sheet, names);
+        if (found) out.push(found);
+        continue;
+      }
       if (!rel.type.endsWith('/chart')) continue;
       const text = await zip.text(rel.path);
       const chart = text && first(xml(text), 'chart');
@@ -202,8 +253,13 @@
       const plot = first(chart, 'plotArea');
       const kind = plot && Array.from(plot.children).find(n => n.localName.endsWith('Chart'));
       if (!kind) continue;
-      let type = kind.localName.replace(/(3D)?Chart$/, '');
-      if (type === 'bar') type = (first(kind, 'barDir') || { getAttribute: () => 'col' }).getAttribute('val') === 'bar' ? 'bar' : 'column';
+      const nameOf = node => {
+        const t = node.localName.replace(/(3D)?Chart$/, '');
+        return t === 'bar' ? ((first(node, 'barDir') || { getAttribute: () => 'col' }).getAttribute('val') === 'bar' ? 'bar' : 'column') : t;
+      };
+      // Two or more kinds in one plot (columns plus a line) make a combo chart.
+      const kinds = [...new Set(Array.from(plot.children).filter(n => n.localName.endsWith('Chart')).map(nameOf))];
+      const type = kinds.length > 1 ? 'combo' : kinds[0];
       const formula = (series, tag) => {
         const node = first(series, tag);
         const f = node && first(node, 'f');
@@ -212,9 +268,12 @@
       // Axis titles sit deeper down; only a direct child is the chart's own title.
       const title = Array.from(chart.children).find(n => n.localName === 'title');
       const words = title && first(title, 'tx');
+      const source = first(xml(text), 'pivotSource'), made = source && first(source, 'name');
       out.push({
         sheet,
         type,
+        kinds,
+        pivot: made ? made.textContent.slice(made.textContent.lastIndexOf('!') + 1) : null,
         dataLabels: all(plot, 'showVal').some(n => n.getAttribute('val') !== '0'),
         series: all(plot, 'ser').map(s => ({ labels: formula(s, 'cat'), values: formula(s, 'val') })),
         title: words ? all(words, first(words, 'strRef') ? 'v' : 't').map(t => t.textContent).join('').trim() : ''
@@ -239,7 +298,9 @@
     return list('cellXfs', 'xf').map(x => {
       const id = x.getAttribute('numFmtId') || '0';
       const align = first(x, 'alignment');
+      const lock = first(x, 'protection');
       return {
+        unlocked: !!lock && lock.getAttribute('locked') === '0',
         bold: !!bold[Number(x.getAttribute('fontId') || 0)],
         fill: !!fill[Number(x.getAttribute('fillId') || 0)],
         border: !!border[Number(x.getAttribute('borderId') || 0)],
@@ -261,6 +322,25 @@
     book.merges[name] = all(doc, 'mergeCell').map(m => m.getAttribute('ref'));
     book.hidden[name] = all(doc, 'row').filter(row => row.getAttribute('hidden') === '1').map(row => Number(row.getAttribute('r')));
     if (all(doc, 'filterColumn').length) book.filtered[name] = true;
+    // Rules for what may be typed, and grouped (outlined) rows.
+    book.validations = book.validations || {};
+    book.validations[name] = all(doc, 'dataValidation').map(v => {
+      const f = tag => { const n = first(v, tag); return n ? n.textContent.trim() : ''; };
+      const type = v.getAttribute('type') || 'any';
+      const list = type === 'list';
+      return {
+        range: (v.getAttribute('sqref') || '').split(' ')[0], kind: type === 'textLength' ? 'length' : type, op: v.getAttribute('operator') || 'between',
+        a: list ? f('formula1').replace(/^"|"$/g, '') : Number(f('formula1')), b: Number(f('formula2'))
+      };
+    });
+    book.protection = book.protection || {};
+    const guard = first(doc, 'sheetProtection');
+    if (guard && guard.getAttribute('sheet') !== '0') {
+      book.protection[name] = { password: !!(guard.getAttribute('password') || guard.getAttribute('hashValue')) };
+    }
+    book.outline = book.outline || {};
+    book.outline[name] = {};
+    for (const row of all(doc, 'row')) if (Number(row.getAttribute('outlineLevel') || 0) > 0) book.outline[name][Number(row.getAttribute('r'))] = Number(row.getAttribute('outlineLevel'));
   }
 
   async function read(buffer) {
@@ -276,6 +356,10 @@
     const book = { sheets: {}, names: {}, tables: {}, formats: {}, pivots: [], charts: [], styles: {}, widths: {}, merges: {}, hidden: {}, filtered: {} };
     const styles = readStyles(await zip.text('xl/styles.xml'));
     for (const d of all(wb, 'definedName')) book.names[d.getAttribute('name').toUpperCase()] = d.textContent;
+    const calc = first(wb, 'calcPr'), lock = first(wb, 'workbookProtection');
+    book.calcMode = (calc && calc.getAttribute('calcMode')) || 'auto';
+    book.structureLocked = !!lock && ['1', 'true'].includes(lock.getAttribute('lockStructure'));
+    book.comments = {};
 
     for (const s of all(wb, 'sheet')) {
       const rid = s.getAttribute('r:id');
@@ -293,7 +377,12 @@
           const pivot = await readPivot(zip, rel.path, name);
           if (pivot) book.pivots.push(pivot);
         }
-        if (rel.type.endsWith('/drawing')) book.charts.push(...await readCharts(zip, rel.path, name));
+        if (rel.type.endsWith('/comments')) {
+          const found = xml((await zip.text(rel.path)) || '<comments/>');
+          book.comments[name] = book.comments[name] || {};
+          for (const c of all(found, 'comment')) book.comments[name][c.getAttribute('ref')] = textOf(c).trim();
+        }
+        if (rel.type.endsWith('/drawing')) book.charts.push(...await readCharts(zip, rel.path, name, book.names));
         if (!rel.type.endsWith('/table')) continue;
         const t = first(xml(await zip.text(rel.path)), 'table') || xml(await zip.text(rel.path)).documentElement;
         if (all(t, 'filterColumn').length) book.filtered[name] = true;
@@ -308,6 +397,18 @@
         book.tables[(t.getAttribute('displayName') || t.getAttribute('name')).toUpperCase()] = table;
       }
     }
+    for (const rel of Object.values(wbRels)) {
+      const slicer = rel.type.endsWith('/slicerCache'), timeline = rel.type.endsWith('/timelineCache');
+      if (!slicer && !timeline) continue;
+      const text = await zip.text(rel.path);
+      const doc = text && xml(text).documentElement;
+      if (!doc) continue;
+      const field = doc.getAttribute('sourceName');
+      for (const link of all(doc, 'pivotTable')) {
+        for (const p of book.pivots) if (p.name === link.getAttribute('name')) (slicer ? p.slicers : p.timelines).push(field);
+      }
+    }
+    for (const p of book.pivots) p.chart = book.charts.some(c => c.pivot && c.pivot === p.name);
     // A PivotTable built on a Table names the Table instead of its cells.
     for (const p of book.pivots) {
       const table = p.source && p.source.name && book.tables[p.source.name.toUpperCase()];

@@ -180,8 +180,12 @@ dialog.explain::backdrop { background: rgba(20, 33, 61, .65); }
 .cf-dialog input, .cf-input { display: block; width: 100%; box-sizing: border-box; min-height: 26px; margin-top: 4px; padding: 2px 6px; border: 1px solid #8a8886; font: 13px Consolas, monospace; }
 .cf-dialog div { display: flex; gap: 8px; justify-content: flex-end; }
 .cf-menu .target, .cf-dialog .target, .xl-cfbar .target { outline: 3px solid #ff8c00; outline-offset: 1px; }
+.xl-grid td.unlocked { background: #fff6c8; }
+.xl-grid td.noted { position: relative; }
+.xl-grid td.noted::after { content: ''; position: absolute; top: 0; right: 0; border-top: 8px solid #d13438; border-left: 8px solid transparent; }
+.xl-status { font-size: 12px; color: #444; background: #f3f2f1; }
 .pv-wrap { display: flex; height: 100%; min-height: 0; }
-.pv-report { flex: 1; min-width: 0; overflow: auto; }
+.pv-report { position: relative; flex: 1; min-width: 0; overflow: auto; }
 .pv-empty { padding: 20px; font-size: 15px; }
 .pv-pane { position: relative; display: flex; gap: 8px; width: 400px; padding: 6px 8px; overflow: auto; border-left: 2px solid #c8c6c4; background: #f8f8f7; font-size: 13px; }
 .pv-pane button { font: inherit; padding: 0 6px; border: 1px solid #c8c6c4; border-radius: 4px; background: #fff; box-shadow: none; cursor: grab; text-align: left; line-height: 20px; }
@@ -191,6 +195,17 @@ dialog.explain::backdrop { background: rgba(20, 33, 61, .65); }
 .pv-area .pv-chip { background: #cfe8d9; cursor: pointer; }
 .pv-menu { position: absolute; right: 8px; top: 4px; bottom: 4px; z-index: 6; display: flex; flex-direction: column; gap: 2px; overflow: auto; min-width: 180px; padding: 6px; background: #fff; border: 1px solid #8a8886; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
 .pv-menu button { cursor: pointer; flex: none; }
+/* Slicers and the PivotChart float over the sheet, to the right of the numbers, as in Excel. */
+.pv-slicers { position: absolute; top: 28px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 2; }
+.pv-slicer { min-width: 110px; max-width: 200px; border: 1px solid #8a8886; background: #fff; font-size: 12px; }
+.pv-slicer strong { display: block; padding: 2px 6px; background: #e6e6e6; }
+.pv-slicer span { display: block; margin: 2px; padding: 2px 6px; background: #cfe3f6; }
+.pv-timeline { max-width: 340px; }
+.pv-timeline span { display: inline-block; margin: 2px 1px; }
+.pv-chart { width: 280px; height: 150px; border: 1px solid #8a8886; background: #fff; }
+.pv-chart svg { width: 100%; height: 100%; }
+.pv-menu label { display: block; font-size: 12px; }
+.pv-menu input { width: 100%; box-sizing: border-box; }
 .pv-pane .target, .xl-cfbar .target { outline: 3px solid #ff8c00; outline-offset: 1px; }
 .xl-chart { position: absolute; right: 24px; bottom: 44px; z-index: 5; display: flex; flex-direction: column; width: min(380px, 52%); height: min(230px, 58%); padding: 4px 8px 8px; background: #fff; border: 1px solid #8a8886; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
 .xl-chart > button, .xl-chart > input { font: inherit; font-weight: 700; text-align: center; border: 1px solid transparent; background: none; box-shadow: none; padding: 0 6px; cursor: text; }
@@ -409,3 +424,7 @@ body.map .hud small { display: inline; margin-right: 6px; }
   header { flex-wrap: wrap; gap: 8px; padding-left: 12px; padding-right: 12px; }
   .hud { gap: 12px; }
 }
+
+.xl-form { flex-wrap: wrap; }
+.xl-in { font: inherit; padding: 2px 6px; border: 1px solid #c8c6c4; border-radius: 4px; background: #fff; }
+.xl-grid td.grouped { box-shadow: inset 5px 0 0 #166534; }

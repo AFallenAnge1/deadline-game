@@ -280,7 +280,7 @@
     return null;
   }
 
-  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
+  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, data: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
 
   /* open({ mission, book, task, columns }) shows the lesson over the current screen. */
   function open({ mission, book, task, columns }) {

@@ -64,6 +64,7 @@
       { title: 'Quick rules', text: 'Highlight Cells Rules compares with a number or a cell. Top/Bottom Rules finds the biggest. Data Bars draws a bar inside each cell.' },
       { title: 'Point at the limit', text: 'In a rule window, click the cell that holds the limit instead of typing the number.', example: 'Less Than: =$B$5' },
       { title: 'Colour a whole row', text: 'Select the whole block, choose New Rule, and write a test for the TOP row. Lock the column with $, leave the row free. In real Excel, pick "Use a formula", then click Format to choose a fill colour.', formula: '=$C14="Late"' }
+      ,{ title: 'Manage your rules', text: 'Home > Conditional Formatting > Manage Rules lists every rule on the sheet. Edit one, delete one, or move it up: rules at the top win when two disagree. Tick Stop If True to end the checks for that cell. Clear Rules removes them from the selected cells or the whole sheet.' }
     ],
 
     guided: {

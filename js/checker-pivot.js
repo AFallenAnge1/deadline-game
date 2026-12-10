@@ -2,8 +2,11 @@
  * Checker for PivotTable missions. It reads how each PivotTable is laid out, not where it sits.
  * Any PivotTable in the workbook can answer a task.
  *
- * target = { cell, pivot: { rows:[header], cols:[header], value: header, how: 'sum'|'count'|'average', filter?: {field, item} } }
- * pivot (from the file or the pretend Excel) = { rows:[header], cols:[header], data:[{field, how}], visible:{header:[items]}, source:{sheet, ref} }
+ * target = { cell, pivot: { rows:[header], cols:[header], value: header, how: 'sum'|'count'|'average', filter?: {field, item},
+ *             show?: 'percentOfTotal'|'percentOfCol'|'percentOfRow'|'runTotal', group?: {field, by: 'months'}, calc?: {name, formula},
+ *             slicer?: header, timeline?: header, chart?: true } }
+ * pivot (from the file or the pretend Excel) = { rows:[header], cols:[header], data:[{field, how, show?}], visible:{header:[items]}, source:{sheet, ref},
+ *             groups?: {header:[by]}, calculated?: {name: formula}, slicers?: [header], timelines?: [header], chart?: boolean }
  */
 (function () {
   'use strict';
@@ -12,6 +15,9 @@
   const HOW = { sum: 'Sum', count: 'Count', average: 'Average', max: 'Max', min: 'Min' };
   const same = (a, b) => a.length === b.length && a.every((x, i) => x.toLowerCase() === b[i].toLowerCase());
   const list = names => names.length ? names.join(' and ') : 'nothing';
+  const SHOW = { normal: 'No Calculation', percentOfTotal: '% of Grand Total', percentOfCol: '% of Column Total', percentOfRow: '% of Row Total', runTotal: 'Running Total In' };
+  const BY = { months: 'Months', years: 'Years', quarters: 'Quarters', days: 'Days' };
+  const plain = formula => String(formula || '').replace(/^=/, '').replace(/\s+/g, '').toUpperCase();
 
   // Everything that differs from what the task asks, most basic first. An empty list means it is right.
   function problems(pivot, want, mission) {
@@ -37,6 +43,26 @@
     else if (want.how !== 'count' && data.field !== want.value) out.push({ kind: 'value', text: `Values holds ${data.field}, but this one adds up ${want.value}.` });
     else if (data.how !== want.how) out.push({ kind: 'how', text: `Values shows ${HOW[data.how] || data.how} of ${data.field}, but this task wants the ${HOW[want.how]}. Click it, then Value Field Settings, and pick ${HOW[want.how]}.` });
 
+    // The newer PivotTable features, only when the task asks for them (or the Values were reshaped by mistake).
+    if (want.calc) {
+      const formula = (pivot.calculated || {})[want.calc.name];
+      if (formula === undefined) out.push({ kind: 'calc', text: `There is no calculated field named ${want.calc.name}. On the PivotTable Analyze tab choose Fields, Items & Sets, then Calculated Field, name it ${want.calc.name} and type =${want.calc.formula}.` });
+      else if (plain(formula) !== plain(want.calc.formula)) out.push({ kind: 'calc', text: `Your calculated field ${want.calc.name} works out =${formula}, but it should work out =${want.calc.formula}.` });
+    }
+    if (data && (data.show || 'normal') !== (want.show || 'normal')) {
+      out.push({ kind: 'show', text: want.show
+        ? `Values shows ${SHOW[data.show || 'normal'] || data.show}. This task wants ${SHOW[want.show]}. Right-click a number, choose Show Values As, and pick ${SHOW[want.show]}.`
+        : `Values is showing ${SHOW[data.show] || data.show} but this task wants the plain numbers. Right-click a number, choose Show Values As, then No Calculation.` });
+    }
+    if (want.group) {
+      const by = (pivot.groups || {})[want.group.field];
+      if (!by || !by.length) out.push({ kind: 'group', text: `${want.group.field} is not grouped yet. Right-click a ${want.group.field} in the PivotTable, choose Group, pick ${BY[want.group.by]} and press OK.` });
+      else if (by.length !== 1 || by[0] !== want.group.by) out.push({ kind: 'group', text: `${want.group.field} is grouped by ${by.map(b => BY[b] || b).join(' and ')}, but this task wants ${BY[want.group.by]} only. Right-click it, choose Group, and untick the others.` });
+    }
+    if (want.slicer && !(pivot.slicers || []).includes(want.slicer)) out.push({ kind: 'slicer', text: `This PivotTable has no slicer for ${want.slicer}. Click inside it, then Insert > Slicer, tick ${want.slicer} and press OK.` });
+    if (want.timeline && !(pivot.timelines || []).includes(want.timeline)) out.push({ kind: 'timeline', text: `This PivotTable has no timeline for ${want.timeline}. Click inside it, then Insert > Timeline, tick ${want.timeline} and press OK.` });
+    if (want.chart && !pivot.chart) out.push({ kind: 'chart', text: 'There is no PivotChart for this PivotTable. Click inside it, then Insert > PivotChart and pick a column chart.' });
+
     for (const [field, items] of Object.entries(pivot.visible)) {
       if (!want.filter || field !== want.filter.field) out.push({ kind: 'extrafilter', field, text: `You filtered ${field} (showing only ${items.join(', ')}). Clear that filter: this task wants everything.` });
     }
@@ -46,7 +72,8 @@
         out.push({ kind: 'filter', text: `Drag ${want.filter.field} into Filters, then pick just ${want.filter.item} from its drop-down.${shown ? ` Yours shows ${shown.join(', ')}.` : ''}` });
       }
     }
-    return out;
+    // A missing calculated field comes first: Values cannot hold it until it exists.
+    return out.sort((x, y) => (y.kind === 'calc') - (x.kind === 'calc'));
   }
 
   // The PivotTable that answers this task, or the nearest attempt at it.

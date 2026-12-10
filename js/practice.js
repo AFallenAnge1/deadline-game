@@ -249,6 +249,20 @@
         if (node.name === 'AVERAGEIFS') return n.length ? n.reduce((a, b) => a + b, 0) / n.length : fail('#DIV/0!');
         return n.length ? (node.name === 'MINIFS' ? Math.min(...n) : Math.max(...n)) : 0;
       }
+      // SUBTOTAL(function number, ranges...): the pretend sheet hides nothing, so 1 and 101 act alike.
+      if (node.name === 'SUBTOTAL') {
+        const code = number(arg(0)) % 100;
+        const n = node.args.slice(1).flatMap(a => { const v = evaluate(a, env); return (v && v.values ? v.values : [v]).filter(x => typeof x === 'number'); });
+        const all = node.args.slice(1).flatMap(a => { const v = evaluate(a, env); return (v && v.values ? v.values : [v]).filter(x => x !== null && x !== undefined && x !== ''); });
+        if (code === 1) return n.length ? n.reduce((a, b) => a + b, 0) / n.length : fail('#DIV/0!');
+        if (code === 2) return n.length;
+        if (code === 3) return all.length;
+        if (code === 4) return n.length ? Math.max(...n) : 0;
+        if (code === 5) return n.length ? Math.min(...n) : 0;
+        if (code === 6) return n.reduce((a, b) => a * b, 1);
+        if (code === 9) return n.reduce((a, b) => a + b, 0);
+        return fail('#VALUE!');
+      }
       if (node.name === 'SWITCH') {
         const value = one(arg(0)), lower = v => typeof v === 'string' ? v.toLowerCase() : v;
         const pairs = Math.floor((node.args.length - 1) / 2);

@@ -169,7 +169,7 @@
     const skill = XQExplain.skillOf(mission, all[i].targets[0]);
     // In the boss mission, charts and formatting are practised on totals that are already filled in.
     const ready = level.checker === 'dashboard' && (skill === 'chart' || skill === 'cf') ? XQCheckers.dashboard.filled(mission) : mission;
-    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice }[skill] || XQPractice.start)({
+    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start)({
       container: document.getElementById('try'),
       mission: ready,
       index: i,

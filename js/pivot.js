@@ -9,8 +9,30 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const AREAS = [['filters', 'Filters'], ['cols', 'Columns'], ['rows', 'Rows'], ['values', 'Values']];
 
-  const blank = () => ({ made: false, rows: [], cols: [], filters: [], values: null, pick: {} });
-  const copy = c => ({ made: c.made, rows: [...c.rows], cols: [...c.cols], filters: [...c.filters], values: c.values && { ...c.values }, pick: { ...c.pick } });
+  const blank = () => ({ made: false, rows: [], cols: [], filters: [], values: null, pick: {}, group: null, calc: null, slicers: [], timelines: [], chart: false });
+  const copy = c => ({
+    made: c.made, rows: [...c.rows], cols: [...c.cols], filters: [...c.filters], values: c.values && { ...c.values }, pick: { ...c.pick },
+    group: c.group && { ...c.group }, calc: c.calc && { ...c.calc }, slicers: [...(c.slicers || [])], timelines: [...(c.timelines || [])], chart: !!c.chart
+  });
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const SHOW = [['normal', 'No Calculation'], ['percentOfTotal', '% of Grand Total'], ['percentOfCol', '% of Column Total'], ['percentOfRow', '% of Row Total']];
+  const BY = [['months', 'Months'], ['years', 'Years']];
+  const dayOf = serial => new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+
+  // A calculated field such as Amount-Cost, worked out for every record. Only numbers and + - * / ( ) are allowed.
+  function worked(formula, record, fields) {
+    let expr = String(formula).replace(/^=/, '');
+    for (const f of [...fields].sort((a, b) => b.length - a.length)) expr = expr.split(f).join('(' + (Number(record[f]) || 0) + ')');
+    if (!/^[0-9+\-*/().\s]+$/.test(expr)) return 0;
+    try { return Number(Function('"use strict"; return (' + expr + ')')()) || 0; } catch (e) { return 0; }
+  }
+  // The same data with the calculated field added as one more column.
+  const withCalc = (base, calc) => !calc ? base : {
+    ...base,
+    fields: [...base.fields, calc.name],
+    records: base.records.map(r => ({ ...r, [calc.name]: worked(calc.formula, r, base.fields) }))
+  };
 
   // data = { fields:[header], records:[{header: value}] }
   const isNumber = (data, field) => typeof (data.records[0] || {})[field] === 'number';
@@ -32,8 +54,11 @@
   const describe = config => ({
     rows: config.rows,
     cols: config.cols,
-    data: config.values ? [config.values] : [],
-    visible: Object.fromEntries(Object.entries(config.pick).map(([field, item]) => [field, [item]]))
+    data: config.values ? [{ ...config.values, show: config.values.show || 'normal' }] : [],
+    visible: Object.fromEntries(Object.entries(config.pick).map(([field, item]) => [field, [item]])),
+    groups: config.group ? { [config.group.field]: [config.group.by] } : {},
+    calculated: config.calc ? { [config.calc.name]: config.calc.formula } : {},
+    slicers: config.slicers || [], timelines: config.timelines || [], chart: !!config.chart
   });
 
   /* ---------- the report ---------- */
@@ -50,24 +75,53 @@
     const out = config.filters.map(f => [f, config.pick[f] || '(All)']);
     if (out.length) out.push([]);
     const records = data.records.filter(r => Object.entries(config.pick).every(([f, item]) => String(r[f]) === item));
-    const label = (r, fields) => fields.map(f => String(r[f])).join(' / ');
-    const keys = fields => [...new Set(records.map(r => label(r, fields)))].sort();
+    const text = (r, f) => {
+      if (!(data.dates || []).includes(f)) return String(r[f]);
+      const d = dayOf(r[f]);
+      if (config.group && config.group.field === f) return config.group.by === 'years' ? String(d.getUTCFullYear()) : MONTHS[d.getUTCMonth()];
+      return d.getUTCDate() + '-' + MONTHS[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(2);
+    };
+    const label = (r, fields) => fields.map(f => text(r, f)).join(' / ');
+    // Dates and months sort in calendar order, other fields alphabetically.
+    const order = (r, fields) => fields.map(f => (data.dates || []).includes(f) ? (config.group && config.group.field === f ? String(config.group.by === 'years' ? dayOf(r[f]).getUTCFullYear() : dayOf(r[f]).getUTCMonth()).padStart(5, '0') : String(r[f]).padStart(7, '0')) : String(r[f])).join(' / ');
+    const keys = fields => {
+      const seen = new Map();
+      for (const r of records) if (!seen.has(label(r, fields))) seen.set(label(r, fields), order(r, fields));
+      return [...seen].sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0).map(([name]) => name);
+    };
     const rowKeys = config.rows.length ? keys(config.rows) : [];
     const colKeys = config.cols.length ? keys(config.cols) : [];
     const values = config.values;
     const title = values ? `${HOW[values.how]} of ${values.field}` : '';
-    const cell = list => values && list.length ? Number(figure(list, values).toFixed(2)).toLocaleString('en-US') : '';
+    const total = values ? figure(records, values) : 0;
+    const percent = n => (n * 100).toFixed(2) + '%';
+    // rowKey and colKey say which row and column the figure sits in (null for a grand total).
+    const cell = (list, rowKey, colKey) => {
+      if (!values || !list.length) return '';
+      const v = figure(list, values);
+      const part = (fields, key) => key === null ? total : figure(records.filter(r => label(r, fields) === key), values);
+      if (values.show === 'percentOfTotal') return percent(v / (total || 1));
+      if (values.show === 'percentOfCol') return percent(v / (part(config.cols, colKey) || 1));
+      if (values.show === 'percentOfRow') return percent(v / (part(config.rows, rowKey) || 1));
+      return Number(v.toFixed(2)).toLocaleString('en-US');
+    };
 
     if (colKeys.length) out.push([title, 'Column Labels']);
     out.push([config.rows.length ? 'Row Labels' : '', ...(colKeys.length ? [...colKeys, 'Grand Total'] : [title])]);
-    const line = (name, list) => [name, ...colKeys.map(k => cell(list.filter(r => label(r, config.cols) === k))), cell(list)];
-    for (const key of rowKeys) out.push(line(key, records.filter(r => label(r, config.rows) === key)));
-    if (values) out.push(line(rowKeys.length ? 'Grand Total' : 'Total', records));
+    const line = (name, rowKey, list) => [name, ...colKeys.map(k => cell(list.filter(r => label(r, config.cols) === k), rowKey, k)), cell(list, rowKey, null)];
+    for (const key of rowKeys) out.push(line(key, key, records.filter(r => label(r, config.rows) === key)));
+    if (values) out.push(line(rowKeys.length ? 'Grand Total' : 'Total', null, records));
     return out;
   }
 
   /* ---------- the screen ---------- */
-  const bar = () => '<div class="xl-cfbar"><span>Insert</span><button type="button" data-t="insert">▦ PivotTable</button></div>';
+  // The extra buttons only appear in the mission that teaches them.
+  const bar = more => '<div class="xl-cfbar"><span>Insert</span><button type="button" data-t="insert">▦ PivotTable</button>'
+    + (more ? '<button type="button" data-t="slicer">Slicer</button><button type="button" data-t="timeline">Timeline</button><button type="button" data-t="pchart">PivotChart</button><button type="button" data-t="calc">Calculated Field</button>' : '') + '</div>';
+
+  const dateFields = data => data.dates || [];
+  // Choosing which field a slicer or timeline filters.
+  const choose = (data, kind) => ({ custom: { title: kind === 'slicer' ? 'Insert Slicers' : 'Insert Timelines', options: (kind === 'slicer' ? data.fields : dateFields(data)).map(f => [kind + ':' + f, f]) } });
 
   function pane(data, config, menu) {
     const where = field => config.rows.includes(field) || config.cols.includes(field) || config.filters.includes(field) || (config.values && config.values.field === field);
@@ -78,10 +132,19 @@
       return config[area].map(f => chip(area, f, config.pick[f] ? `${f}: ${config.pick[f]}` : f)).join('');
     };
     let popup = '';
-    if (menu) {
+    if (menu && menu.calc) {
+      popup = `<div class="pv-menu"><strong>Insert Calculated Field</strong>
+        <label>Name <input data-calc="name" autocomplete="off" value="${esc(menu.name || '')}"></label>
+        <label>Formula <input data-calc="formula" autocomplete="off" placeholder="=Amount-Cost" value="${esc(menu.formula || '')}"></label>
+        ${button('calcok', 'OK')}</div>`;
+    } else if (menu && menu.custom) {
+      popup = `<div class="pv-menu"><strong>${esc(menu.custom.title)}</strong>${menu.custom.options.map(([t, name]) => button(t, esc(name))).join('')}</div>`;
+    } else if (menu) {
       const options = menu.area
         ? [
           ...(menu.area === 'values' ? ['sum', 'count', 'average'].map(how => [`how:${how}`, `${HOW[how]}`]) : []),
+          ...(menu.area === 'values' ? SHOW.map(([id, name]) => [`show:${id}`, `Show as: ${name}`]) : []),
+          ...((menu.area === 'rows' || menu.area === 'cols') && dateFields(data).includes(menu.field) ? BY.map(([id, name]) => [`group:${id}`, `Group by ${name}`]).concat([['group:none', 'Ungroup']]) : []),
           ...(menu.area === 'filters' ? items(data, menu.field).map(i => [`pick:${i}`, i]).concat([['pick:', '(All)']]) : []),
           ['to:', 'Remove field']
         ]
@@ -110,10 +173,18 @@
         return { text: text === undefined ? '' : text, classes: head && text !== undefined ? 'bold' : '' };
       }
     });
-    return `<div class="pv-wrap"><div class="pv-report">${grid}</div>${pane(data, config, menu)}</div>`;
+    const only = table.filter(r => r.length === 2 && r[0] && !['Row Labels', 'Grand Total', 'Total'].includes(r[0]) && r[1] !== undefined && r[1] !== '' && !Number.isNaN(Number(String(r[1]).replace(/[,%]/g, ''))));
+    const boxes = [
+      ...(config.slicers || []).map(f => `<div class="pv-slicer"><strong>${esc(f)}</strong>${items(data, f).slice(0, 8).map(i => `<span>${esc(i)}</span>`).join('')}</div>`),
+      ...(config.timelines || []).map(f => `<div class="pv-slicer pv-timeline"><strong>${esc(f)}</strong>${MONTHS.map(m => `<span>${m}</span>`).join('')}</div>`)
+    ].join('');
+    const chart = config.chart && only.length ? `<div class="pv-chart">${XQChart.drawing({ type: 'column', names: only.map(r => r[0]), numbers: only.map(r => Number(String(r[1]).replace(/[,%]/g, ''))), title: '' })}</div>` : '';
+    const extras = boxes || chart ? `<div class="pv-slicers">${boxes}${chart}</div>` : '';
+    return `<div class="pv-wrap"><div class="pv-report">${grid}${extras}</div>${pane(data, config, menu)}</div>`;
   }
 
   const dataOf = mission => ({
+    dates: mission.columns.filter(c => c.style === 'date').map(c => c.header),
     fields: mission.columns.map(c => c.header),
     records: mission.rows.map(r => Object.fromEntries(mission.columns.map(c => [c.header, r[c.key]])))
   });
@@ -143,11 +214,12 @@
     stop();
     const { container, mission, index } = options;
     const task = mission.tasks[index];
-    const data = dataOf(mission);
+    const base = dataOf(mission);
     const saved = books[mission.id] = books[mission.id] || {};
     const me = live = { config: saved[task.id] || blank(), sheet: saved[task.id] ? 'Report' : mission.dataSheet, menu: null, held: null };
+    let data = withCalc(base, me.config.calc);
     const coach = XQPractice.coach(options, 'Start this PivotTable over', XQXl.frame({
-      title: 'Practice.xlsx - Excel (pretend)', banner: bar(),
+      title: 'Practice.xlsx - Excel (pretend)', banner: bar(mission.id.split('|')[0] === 'pivotplus'),
       formula: '<span class="xl-formula"></span>', grid: '', tabs: [mission.dataSheet], tab: me.sheet
     }));
     const $ = coach.$;
@@ -171,7 +243,7 @@
       const book = { sheets: {}, pivots: [describe(me.config)] };
       const wrong = problems(book.pivots[0], task.targets[0].pivot, mission);
       if (!wrong.length) {
-        coach.solved('✓ <strong>You did it!</strong> Sixty rows, summed up in a few drags.', quiet);
+        coach.solved('✓ <strong>You did it!</strong> The whole list, summed up in a few drags.', quiet);
         return options.onSolved(index);
       }
       // Say nothing harsh while the PivotTable is still being filled in.
@@ -184,6 +256,7 @@
 
     function change(config) {
       me.config = saved[task.id] = config;
+      data = withCalc(base, config.calc);
       me.menu = null;
       draw();
       judge();
@@ -201,8 +274,41 @@
         me.menu = { area, field };
         return draw();
       }
+      if (t === 'slicer' || t === 'timeline') {
+        if (!me.config.made) return draw();
+        me.menu = choose(data, t);
+        return draw();
+      }
+      if (t.startsWith('slicer:') || t.startsWith('timeline:')) {
+        const next = copy(me.config), field = t.slice(t.indexOf(':') + 1);
+        const list = t.startsWith('slicer') ? next.slicers : next.timelines;
+        if (!list.includes(field)) list.push(field);
+        return change(next);
+      }
+      if (t === 'pchart') return me.config.made ? change({ ...copy(me.config), chart: true }) : draw();
+      if (t === 'calc') {
+        if (!me.config.made) return draw();
+        me.menu = { calc: true };
+        return draw();
+      }
+      if (t === 'calcok') {
+        const name = $('.pv-menu [data-calc="name"]').value.trim();
+        const formula = $('.pv-menu [data-calc="formula"]').value.trim().replace(/^=/, '');
+        if (!name || !formula) return;
+        return change({ ...copy(me.config), calc: { name, formula } });
+      }
+      if (t.startsWith('show:')) {
+        const next = copy(me.config);
+        if (next.values) { if (t.slice(5) === 'normal') delete next.values.show; else next.values.show = t.slice(5); }
+        return change(next);
+      }
+      if (t.startsWith('group:')) {
+        const next = copy(me.config), by = t.slice(6);
+        next.group = by === 'none' ? null : { field: me.menu.field, by };
+        return change(next);
+      }
       if (t.startsWith('to:')) return change(move(data, me.config, me.menu.field, t.slice(3) || null));
-      if (t.startsWith('how:')) return change({ ...copy(me.config), values: { field: me.menu.field, how: t.slice(4) } });
+      if (t.startsWith('how:')) return change({ ...copy(me.config), values: { field: me.menu.field, how: t.slice(4), ...(me.config.values && me.config.values.show ? { show: me.config.values.show } : {}) } });
       if (t.startsWith('pick:')) {
         const next = copy(me.config);
         if (t.slice(5)) next.pick[me.menu.field] = t.slice(5);
@@ -241,6 +347,7 @@
     coach.onReset(() => {
       delete saved[task.id];
       me.config = blank();
+      data = base;
       me.sheet = mission.dataSheet;
       me.menu = null;
       draw();
@@ -259,7 +366,8 @@
   /* ---------- Pip explains a mistake ---------- */
   // Same arguments as XQExplain.lesson; returns a walkthrough for the tour player.
   function lesson(mission, book, target, issue) {
-    const data = dataOf(mission);
+    const base = dataOf(mission);
+    let data = base;
     const want = target.pivot;
     const found = closest(book, { ...mission, allTargets: mission.allTargets || mission.tasks.flatMap(t => t.targets) }, target);
     // Repair their PivotTable if it reads the right records; otherwise start a fresh one.
@@ -267,7 +375,15 @@
     let config = blank();
     if (usable) {
       const p = found.pivot;
-      config = { made: true, rows: [...p.rows], cols: [...p.cols], filters: [], values: p.data[0] ? { ...p.data[0] } : null, pick: {} };
+      const grouped = Object.keys(p.groups || {})[0], calculated = Object.keys(p.calculated || {})[0];
+      config = {
+        ...blank(), made: true, rows: [...p.rows], cols: [...p.cols], values: p.data[0] ? { ...p.data[0] } : null,
+        group: grouped ? { field: grouped, by: p.groups[grouped][0] } : null,
+        calc: calculated ? { name: calculated, formula: p.calculated[calculated] } : null,
+        slicers: [...(p.slicers || [])], timelines: [...(p.timelines || [])], chart: !!p.chart
+      };
+      if (config.values && config.values.show === 'normal') delete config.values.show;
+      data = withCalc(base, config.calc);
       for (const [field, shown] of Object.entries(p.visible)) { config.filters.push(field); config.pick[field] = shown[0]; }
     }
     const steps = [];
@@ -295,6 +411,13 @@
     for (const field of Object.keys(config.pick)) if (!want.filter || field !== want.filter.field) takeOut(field);
     for (const field of want.rows) if (!config.rows.includes(field)) drag(field, 'rows', 'Rows runs down the side.');
     for (const field of want.cols) if (!config.cols.includes(field)) drag(field, 'cols', 'Columns runs across the top.');
+    const plain = f => String(f).replace(/\s+/g, '').toUpperCase();
+    if (want.calc && !(config.calc && config.calc.name === want.calc.name && plain(config.calc.formula) === plain(want.calc.formula))) {
+      say('First make the new field. Press Calculated Field.', 'calc');
+      say(`Type ${want.calc.name} as the name and =${want.calc.formula} as the formula, then OK.`, 'calcok', { menu: { calc: true, name: want.calc.name, formula: '=' + want.calc.formula } });
+      config.calc = { ...want.calc };
+      data = withCalc(base, config.calc);
+    }
     const countAnything = want.how === 'count' && config.values;
     if (!countAnything && (!config.values || config.values.field !== want.value)) drag(want.value, 'values', 'Values is where the numbers are worked out.');
     if (config.values.how !== want.how) {
@@ -310,15 +433,37 @@
       say(`Pick ${item}.`, `pick:${item}`, { menu: { area: 'filters', field } });
       config.pick[field] = item;
     }
+    const wantShow = want.show || 'normal';
+    if ((config.values.show || 'normal') !== wantShow) {
+      const field = config.values.field;
+      say('Click the number in the Values box. Right-clicking a number in the report finds Show Values As too.', `chip:values:${field}`);
+      say(`Pick Show as: ${SHOW.find(s => s[0] === wantShow)[1]}.`, `show:${wantShow}`, { menu: { area: 'values', field } });
+      if (wantShow === 'normal') delete config.values.show; else config.values.show = wantShow;
+    }
+    if (want.group && !(config.group && config.group.by === want.group.by && config.group.field === want.group.field)) {
+      const field = want.group.field;
+      say(`Click ${field} in the Rows box. (In the report you would right-click a date and choose Group.)`, `chip:rows:${field}`);
+      say(`Pick Group by ${BY.find(b => b[0] === want.group.by)[1]}.`, `group:${want.group.by}`, { menu: { area: 'rows', field } });
+      config.group = { ...want.group };
+    }
+    for (const [kind, field] of [['slicer', want.slicer], ['timeline', want.timeline]]) {
+      const list = kind === 'slicer' ? config.slicers : config.timelines;
+      if (field && !list.includes(field)) {
+        say(`Click ${kind === 'slicer' ? 'Slicer' : 'Timeline'} on the Insert tab.`, kind);
+        say(`Tick ${field}.`, `${kind}:${field}`, { menu: choose(data, kind) });
+        list.push(field);
+      }
+    }
+    if (want.chart && !config.chart) { say('Now Insert > PivotChart.', 'pchart'); config.chart = true; }
     say('That is the whole answer. Now close this and build it yourself.', 'area:values', { happy: true });
 
     return {
-      pivot: data,
+      pivot: data, more: mission.id.split('|')[0] === 'pivotplus',
       tabs: ['Report', mission.dataSheet],
       sheets: { Report: { cols: [['A', 130]], rows: [1], cells: {} }, [mission.dataSheet]: dataSheet(mission, 8) },
       chapters: [{ id: 'help', title: 'Pip helps with your PivotTable', sheet: steps[0].show.sheet, steps }]
     };
   }
 
-  window.XQPivot = { bar, view, move, describe, report, practice, stop, lesson, blank };
+  window.XQPivot = { bar, view, move, describe, report, practice, stop, lesson, blank, withCalc };
 })();

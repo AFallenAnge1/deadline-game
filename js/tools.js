@@ -12,6 +12,8 @@
 
   const BUTTONS = {
     format: [['bold', 'B Bold'], ['fill', '🪣 Fill Color'], ['currency', '$ Currency'], ['percent', '% Percent'], ['date', '📅 Short Date'], ['border', '⊞ All Borders'], ['merge', '⇔ Merge & Center'], ['widen', '↔ AutoFit Width']],
+    data: [['custom', '# Number Format…'], ['validate', '✔ Data Validation…'], ['dedupe', '⧉ Remove Duplicates'], ['group', '▤ Group Rows'], ['ungroup', '▭ Ungroup'], ['series', '⋯ Fill Series…']],
+    review: [['comment', '💬 New Comment…'], ['unlock', '🔓 Unlock Cells'], ['lock', '🔒 Lock Cells'], ['protect', '🛡 Protect Sheet…'], ['unprotect', 'Unprotect Sheet'], ['structure', '📕 Protect Workbook'], ['calcmanual', '⏸ Manual Calculation'], ['calcauto', '▶ Automatic Calculation']],
     list: [['table', '▦ Format as Table'], ['sortAsc', '↑ Sort A→Z'], ['sortDesc', '↓ Sort Z→A'], ['filter', '⧩ Filter'], ['total', 'Σ Total Row']]
   };
   const nameOf = tool => Object.values(BUTTONS).flat().find(b => b[0] === tool)[1];
@@ -23,7 +25,7 @@
   /* ---------- the engine ---------- */
   // cells = { ref: value | { v, s } }, cols = [[letter, pixels]]
   function from(cells, cols) {
-    const state = { cells: {}, styles: {}, widths: {}, merges: [], hidden: [], filtered: null, table: null };
+    const state = { cells: {}, styles: {}, widths: {}, merges: [], hidden: [], filtered: null, table: null, validations: [], outline: {}, protection: null, comments: {}, calc: 'auto', structure: false };
     for (const [ref, c] of Object.entries(cells)) {
       const cell = c !== null && typeof c === 'object' ? c : { v: c };
       if (cell.v !== undefined) state.cells[ref] = { v: cell.v, s: cell.s };
@@ -66,6 +68,52 @@
     } else if (tool === 'total') {
       // Excel adds up the last column by itself.
       if (state.table) state.table.totals = state.table.totals ? null : { [(state.cells[F.numToCol(bounds(state).col) + 1] || {}).v]: 'sum' };
+    } else if (tool === 'unlock' || tool === 'lock') {
+      refs.forEach(r => { style(r).unlocked = tool === 'unlock'; });
+    } else if (tool === 'comment') {
+      const words = String(argument || '').trim();
+      if (words) state.comments[refs[0]] = words; else delete state.comments[refs[0]];
+    } else if (tool === 'protect') {
+      state.protection = { password: !!String(argument || '').trim() };
+    } else if (tool === 'unprotect') {
+      state.protection = null;
+    } else if (tool === 'structure') {
+      state.structure = !state.structure;
+    } else if (tool === 'calcmanual' || tool === 'calcauto') {
+      state.calc = tool === 'calcmanual' ? 'manual' : 'auto';
+    } else if (tool === 'custom') {
+      refs.forEach(r => { style(r).numFmt = String(argument || 'General'); });
+    } else if (tool === 'validate') {
+      state.validations = state.validations.filter(v => v.range !== range);
+      state.validations.push({ range, kind: argument.kind, a: argument.a, b: argument.b });
+    } else if (tool === 'dedupe') {
+      // Like Excel: the first of each repeated row stays, the rest are removed and the rows below move up.
+      const last = F.parseCell(refs[refs.length - 1]);
+      const cols = [...new Set(refs.map(r => F.parseCell(r).col))];
+      const seen = new Set(), keep = [];
+      for (let r = first.row; r <= last.row; r++) {
+        const row = cols.map(c => (state.cells[F.numToCol(c) + r] || {}).v);
+        const key = JSON.stringify(row.map(v => typeof v === 'string' ? v.toLowerCase() : v));
+        if (!seen.has(key)) { seen.add(key); keep.push(row); }
+      }
+      for (let r = first.row; r <= last.row; r++) cols.forEach((c, i) => {
+        const at = F.numToCol(c) + r, row = keep[r - first.row];
+        if (row) state.cells[at] = { v: row[i], s: (state.cells[at] || {}).s }; else delete state.cells[at];
+      });
+    } else if (tool === 'group' || tool === 'ungroup') {
+      for (const row of new Set(refs.map(r => F.parseCell(r).row))) {
+        const level = Math.max(0, (state.outline[row] || 0) + (tool === 'group' ? 1 : -1));
+        if (level) state.outline[row] = level; else delete state.outline[row];
+      }
+    } else if (tool === 'series') {
+      const start = Number((state.cells[refs[0]] || {}).v), step = Number(argument.step), stop = argument.stop === '' || argument.stop === undefined ? null : Number(argument.stop);
+      if (!isNaN(start) && !isNaN(step)) {
+        for (const [i, ref] of refs.entries()) {
+          const v = Math.round((start + step * i) * 1e9) / 1e9;
+          if (stop !== null && (step >= 0 ? v > stop : v < stop)) break;
+          state.cells[ref] = { v, s: (state.cells[ref] || {}).s };
+        }
+      }
     } else if (tool === 'sortAsc' || tool === 'sortDesc') {
       sort(state, first.col, tool === 'sortDesc');
     } else if (tool === 'filter') {
@@ -93,7 +141,11 @@
     return {
       sheets: { [sheet]: state.cells }, names: {}, tables, charts: [],
       styles: { [sheet]: state.styles }, widths: { [sheet]: state.widths }, merges: { [sheet]: state.merges },
-      hidden: { [sheet]: state.hidden }, filtered: { [sheet]: !!state.filtered }
+      hidden: { [sheet]: state.hidden }, filtered: { [sheet]: !!state.filtered },
+      validations: { [sheet]: state.validations.map(v => ({ ...v, op: 'between', a: v.kind === 'list' ? v.a : Number(v.a), b: Number(v.b) })) },
+      outline: { [sheet]: state.outline },
+      protection: state.protection ? { [sheet]: state.protection } : {},
+      comments: { [sheet]: state.comments }, calcMode: state.calc, structureLocked: !!state.structure
     };
   }
 
@@ -107,7 +159,7 @@
     if (kind === 'currency') return money(value);
     if (kind === 'percent') return Math.round(value * 100) + '%';
     if (kind === 'date') return date(value);
-    return String(value);
+    return style.numFmt && style.numFmt !== 'General' ? XQCheckers.data.render(style.numFmt, value) : String(value);
   }
 
   const within = (ref, range) => {
@@ -160,10 +212,13 @@
           cell.s === 'header' || (inTable && p.row === 1) ? 'head' : '',
           inTable && p.row > 1 && p.row % 2 === 0 ? 'band' : '',
           style.fill ? 'filled' : '',
+          style.unlocked ? 'unlocked' : '',
+          state.comments[ref] ? 'noted' : '',
           style.border ? 'boxed' : '',
           style.align === 'center' ? 'mid' : '',
           typeof cell.v === 'number' || (added && p.col > 1) ? 'num' : '',
           tooNarrow ? 'clip' : '',
+          state.outline[p.row] && p.col === 1 ? 'grouped' : '',
           within(ref, marks.range) ? 'range' : '',
           marks.active === ref ? 'active' : '',
           (marks.glow || []).includes(ref) ? 'glow' : ''
@@ -174,15 +229,26 @@
   }
 
   // `panel` is the column letter whose filter list is open.
-  function bar(skill, panel, state) {
+  const FORMS = {
+    custom: '<span>Format code:</span><input class="xl-in" data-f="code" type="text" size="18" placeholder="for example 0.0&quot; kg&quot;">',
+    validate: '<span>Allow:</span><select class="xl-in" data-f="kind"><option value="whole">Whole number between</option><option value="decimal">Decimal between</option><option value="length">Text length between</option><option value="list">List</option></select><input class="xl-in" data-f="a" type="text" size="14" placeholder="Minimum, or list items"><input class="xl-in" data-f="b" type="text" size="8" placeholder="Maximum">',
+    comment: '<span>Comment:</span><input class="xl-in" data-f="text" type="text" size="34" placeholder="Type your note">',
+    protect: '<span>Password (optional):</span><input class="xl-in" data-f="password" type="text" size="14">',
+    series: '<span>Step value:</span><input class="xl-in" data-f="step" type="text" size="5"><span>Stop value:</span><input class="xl-in" data-f="stop" type="text" size="5">'
+  };
+
+  function bar(skill, panel, state, form) {
     let list = '';
+    // A banner that says what the workbook is doing now.
+    const status = skill === 'review' ? `<div class="xl-cfbar xl-status">Sheet: ${state.protection ? '🛡 protected' + (state.protection.password ? ' with a password' : '') : 'not protected'} · Structure: ${state.structure ? '🔒 locked' : 'open'} · Calculation: ${state.calc === 'manual' ? 'Manual' : 'Automatic'}</div>` : '';
+    if (form && FORMS[form]) list = `<div class="xl-cfbar xl-form">${FORMS[form]}<button type="button" data-t="apply:${form}">OK</button><button type="button" data-t="apply:">Cancel</button></div>`;
     if (panel) {
       const col = F.colToNum(panel);
       const values = [...new Set(Array.from({ length: bounds(state).row - 1 }, (_, i) => (state.cells[panel + (i + 2)] || {}).v))].sort(XQCheckers.list.compare);
       list = `<div class="xl-cfbar"><span>Show only ${esc((state.cells[F.numToCol(col) + 1] || {}).v)}:</span>${values.map(v =>
         `<button type="button" data-t="pick:${esc(v)}">${esc(v)}</button>`).join('')}<button type="button" data-t="pick:">Show all</button></div>`;
     }
-    return `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>${list}`;
+    return `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>${status}${list}`;
   }
 
   /* ---------- "Try it" ---------- */
@@ -219,6 +285,8 @@
     const { container, mission, index } = options;
     const task = mission.tasks[index];
     const skill = mission.checker;
+    // The review missions show a different row of buttons.
+    const buttons = mission.id.split('|')[0] === 'wbsafety' ? 'review' : skill;
     const sheet = sheetName(mission);
     const start = startState(mission, options.columns);
     const saved = books[mission.id] = books[mission.id] || { state: copy(start) };
@@ -239,7 +307,7 @@
       grid.innerHTML = view(saved.state, me.from === me.to ? { active: me.from } : { range: me.range });
       [grid.scrollTop, grid.scrollLeft] = at;
       $('.xl-name').textContent = range();
-      $('.xl-toolbox').innerHTML = bar(skill, me.panel, saved.state);
+      $('.xl-toolbox').innerHTML = bar(buttons, me.panel, saved.state, me.form);
     }
 
     function judge(quiet) {
@@ -266,12 +334,20 @@
       if (!hit) return;
       const [kind, name] = hit.dataset.t.split(':');
       if (kind === 'tool') {
+        if (FORMS[name]) { me.form = name; return draw(); }
         if (name === 'filter') {
           me.panel = F.numToCol(F.parseCell(me.range.split(':')[0]).col);
           return draw();
         }
         if (name === 'total' && !saved.state.table) return coach.wrong('<div>A Total Row belongs to a Table. Make the list a Table first.</div>', true);
         act([me.range, name]);
+      } else if (kind === 'apply') {
+        const form = me.form;
+        if (!name) { me.form = null; return draw(); }
+        const field = f => { const n = xl.querySelector('[data-f="' + f + '"]'); return n ? n.value.trim() : ''; };
+        const argument = form === 'comment' ? field('text') : form === 'protect' ? field('password') : form === 'custom' ? field('code') : form === 'validate' ? { kind: field('kind'), a: field('a'), b: field('b') } : { step: field('step'), stop: field('stop') };
+        me.form = null;
+        act([me.range, form, argument]);
       } else if (kind === 'pick') {
         const column = me.panel;
         const value = [...Array(bounds(saved.state).row)].map((_, i) => (saved.state.cells[column + (i + 2)] || {}).v).find(v => String(v) === hit.dataset.t.slice(5));
@@ -311,12 +387,26 @@
     });
     draw();
     // Long task sheets: start at this task.
-    if (skill === 'format') grid.scrollTop = Math.max(0, (F.parseCell(task.targets[0].look.range.split(':')[0]).row - 4) * 24);
+    if (skill === 'format' || skill === 'data') grid.scrollTop = Math.max(0, (F.parseCell(task.targets[0].look.range.split(':')[0]).row - 4) * 24);
     judge('start');
   }
 
   /* ---------- Pip explains a mistake ---------- */
   const SAY = {
+    custom: code => `Open Format Cells with [[Ctrl]] + [[1]], pick Custom, and type this format code: ${code}`,
+    validate: a => `Open Data > Data Validation. Under Allow pick ${{ whole: 'Whole number', decimal: 'Decimal', length: 'Text length', list: 'List' }[a.kind]}, ${a.kind === 'list' ? 'and type the items in Source: ' + a.a : 'set Data to between, then Minimum ' + a.a + ' and Maximum ' + a.b}.`,
+    dedupe: () => 'Data > Remove Duplicates. Excel keeps the first of every repeated row and deletes the rest.',
+    group: () => 'Data > Group. The rows get a small bar on the left and can be folded away with the minus button.',
+    ungroup: () => 'Data > Ungroup takes the rows out of the group again.',
+    comment: () => 'Right-click the cell, choose New Note (or New Comment), type your words and click away. A small red corner shows the cell has one.',
+    unlock: () => 'Press Ctrl+1 and open the Protection tab. Untick Locked. Cells stay locked until you protect the sheet, so unlock the ones people should type in.',
+    lock: () => 'Press Ctrl+1, open the Protection tab and tick Locked.',
+    protect: a => `On the Review tab press Protect Sheet. ${a ? 'Type a password in the box, then OK.' : 'OK is enough here.'} Now only the unlocked cells can be changed.`,
+    unprotect: () => 'Review > Unprotect Sheet.',
+    structure: () => 'Review > Protect Workbook keeps the sheets from being added, moved, renamed or deleted.',
+    calcmanual: () => 'Formulas > Calculation Options > Manual. Formulas now wait until you press F9.',
+    calcauto: () => 'Formulas > Calculation Options > Automatic.',
+    series: a => `Home > Fill > Series. Set the Step value to ${a.step}${a.stop !== '' && a.stop !== undefined ? ' and the Stop value to ' + a.stop : ''}. Excel fills the selected cells for you.`,
     table: 'Press Format as Table. In real Excel that is Ctrl and T.',
     sortAsc: 'Sort A to Z. Excel moves whole rows together.',
     sortDesc: 'Sort Z to A, which puts the largest first.',
@@ -343,13 +433,13 @@
         say(`Pick ${argument}.`, `pick:${argument}`, { range, panel: F.parseCell(corner).col && corner.replace(/\d+/, '') });
         steps[steps.length - 1].then = { op: [at, tool, argument], panel: null };
       } else {
-        say(SAY[tool] || `Press ${nameOf(tool).replace(/^\S+ /, '')}.`, `tool:${tool}`, { range });
-        steps[steps.length - 1].then = { op: [at, tool] };
+        say(typeof SAY[tool] === 'function' ? SAY[tool](argument) : SAY[tool] || `Press ${nameOf(tool).replace(/^\S+ /, '')}.`, `tool:${tool}`, { range });
+        steps[steps.length - 1].then = { op: argument === undefined ? [at, tool] : [at, tool, argument] };
       }
     }
     say('That is it. Now close this and do yours.', `cell:${(range || 'A1').split(':')[0]}`, { range: null }, true);
     return {
-      tools: mission.checker, scroll: true, tabs: [sheet],
+      tools: mission.id.split('|')[0] === 'wbsafety' ? 'review' : mission.checker, scroll: true, tabs: [sheet],
       sheets: { [sheet]: { cols: Array.from({ length: end.col }, (_, i) => [F.numToCol(i + 1), px(start.widths[i + 1] || 8.43)]), state: start } },
       chapters: [{ id: 'help', title: 'Pip helps', sheet, steps }]
     };

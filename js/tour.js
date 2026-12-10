@@ -224,7 +224,7 @@
     return XQXl.frame({
       title: 'Practice.xlsx - Excel (pretend)',
       save: `<span data-t="save" class="xl-save">${state.saved ? '✓ Saved' : '💾 Not saved'}</span>`,
-      banner: (state.bar ? '<div class="xl-protected">⚠ PROTECTED VIEW &nbsp; Files from the internet open read-only. <span class="xl-enable" data-t="bar">Enable Editing</span></div>' : '') + (formatting ? XQCf.bar() : '') + (tour.pivot ? XQPivot.bar() : '') + (charting ? XQChart.bar() : '') + (tour.tools ? XQTools.bar(tour.tools, state.panel, worked) : ''),
+      banner: (state.bar ? '<div class="xl-protected">⚠ PROTECTED VIEW &nbsp; Files from the internet open read-only. <span class="xl-enable" data-t="bar">Enable Editing</span></div>' : '') + (formatting ? XQCf.bar() : '') + (tour.pivot ? XQPivot.bar(tour.more) : '') + (charting ? XQChart.bar(tour.more) : '') + (tour.tools ? XQTools.bar(tour.tools, state.panel, worked) : ''),
       name: activeRef,
       formula: `<span class="xl-formula" data-t="fbar">${barHtml}</span>`,
       grid,

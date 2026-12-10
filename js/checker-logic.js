@@ -3,6 +3,7 @@
  * spelled: the formula is worked out again with other inputs and must still answer like the model one.
  *
  * target = { cell, kind: 'logic', formula, refs: [cells it must read], lock?: [cells that must stay put],
+ *            uses?: [function names the formula must contain],
  *            tries: [{ cell: value }], parts: [[piece of the formula, what Pip says about it]] }
  */
 (function () {
@@ -66,6 +67,10 @@
     }
     const loose = (target.lock || []).find(r => !isLocked(cell.f, r));
     if (loose) return `${loose} will wander when you copy. Write it as ${pinned(loose)} (press F4).`;
+
+    // Some answers must use a particular function (the value alone cannot tell it from another).
+    const gone = (target.uses || []).find(name => !new RegExp('\\b' + name + '\\s*\\(', 'i').test(cell.f));
+    if (gone) return `Use the ${gone} function for this one, even if another way gives the same number today.`;
 
     const want = run(mission, target, target.formula, {}).v;
     if (!same(cell.v, want)) return `It shows ${quoted(cell.v ?? '')}, but it should show ${quoted(want)}.${nearMiss(cell.v, want)}`;
