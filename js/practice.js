@@ -38,7 +38,9 @@
     const key = sheet + '!' + ref;
     if (seen.has(key)) fail('#REF!');
     seen.add(key);
-    const result = scalar(evaluate(F.parse(cell.f), { sheets, sheet, at: F.parseCell(ref), seen }), F.parseCell(ref));
+    const raw = evaluate(F.parse(cell.f), { sheets, sheet, at: F.parseCell(ref), seen });
+    // A formula that answers with a whole list shows its first item here; arrayOf gives the rest.
+    const result = raw && raw.spill ? raw.values[0] : scalar(raw, F.parseCell(ref));
     seen.delete(key);
     return result;
   }
@@ -69,6 +71,14 @@
     return fail('#VALUE!');
   }
 
+  // A list worked out by a formula, shaped like a range so SUM and friends read it the same way.
+  const arr = (values, cols = 1) => ({ values, c1: 1, c2: cols, r1: 1, r2: values.length / cols, spill: true });
+  const widthOf = a => a.c2 - a.c1 + 1;
+  const rowsOf = a => Array.from({ length: a.values.length / widthOf(a) }, (_, r) => a.values.slice(r * widthOf(a), (r + 1) * widthOf(a)));
+  const low = v => typeof v === 'string' ? v.toLowerCase() : v;
+  // Excel puts numbers before words, and empty boxes last.
+  const order = (a, b) => (a === null) - (b === null) || (typeof a === 'string') - (typeof b === 'string') || (low(a) < low(b) ? -1 : low(a) > low(b) ? 1 : 0);
+
   function matches(value, criterion) {
     if (typeof criterion === 'number') return value === criterion;
     const m = /^(>=|<=|<>|>|<|=)?([\s\S]*)$/.exec(String(criterion ?? ''));
@@ -88,23 +98,35 @@
   function evaluate(node, env) {
     const one = n => scalar(evaluate(n, env), env.at);
     const range = n => { const v = evaluate(n, env); return v && v.values ? v : fail('#VALUE!'); };
-    const number = n => { const v = Number(one(n) ?? 0); return isNaN(v) ? fail('#VALUE!') : v; };
+    const toNumber = x => { const v = x === 'TRUE' ? 1 : x === 'FALSE' ? 0 : Number(x ?? 0); return isNaN(v) ? fail('#VALUE!') : v; };
+    const number = n => toNumber(one(n));
 
     if (node.t === 'num' || node.t === 'str') return node.v;
     if (node.t === 'ref') return rangeOf(node, env);
     if (node.t === 'un') return node.op === '-' ? -number(node.a) : evaluate(node.a, env);
-    if (node.t === 'name') return /^(TRUE|FALSE)$/i.test(node.v) ? node.v.toUpperCase() : fail('#NAME?');
+    if (node.t === 'name') {
+      const key = node.v.toLowerCase().replace(/^_xlpm\./, '');
+      if (env.vars && key in env.vars) return env.vars[key];
+      return /^(TRUE|FALSE)$/i.test(node.v) ? node.v.toUpperCase() : fail('#NAME?');
+    }
     if (node.t === 'bin') {
-      if (node.op === '&') return String(one(node.a) ?? '') + String(one(node.b) ?? '');
-      if ('+-*/^'.includes(node.op)) {
-        const a = number(node.a), b = number(node.b);
-        if (node.op === '/' && b === 0) fail('#DIV/0!');
-        return { '+': a + b, '-': a - b, '*': a * b, '/': a / b, '^': a ** b }[node.op];
-      }
-      // Excel compares words without caring about capital letters.
-      const lower = v => typeof v === 'string' ? v.toLowerCase() : v;
-      const a = lower(one(node.a)), b = lower(one(node.b));
-      return String({ '=': a === b, '<>': a !== b, '<': a < b, '>': a > b, '<=': a <= b, '>=': a >= b }[node.op]).toUpperCase();
+      const pair = (x, y) => {
+        if (node.op === '&') return String(x ?? '') + String(y ?? '');
+        if ('+-*/^'.includes(node.op)) {
+          const a = toNumber(x), b = toNumber(y);
+          if (node.op === '/' && b === 0) fail('#DIV/0!');
+          return { '+': a + b, '-': a - b, '*': a * b, '/': a / b, '^': a ** b }[node.op];
+        }
+        // Excel compares words without caring about capital letters.
+        const a = low(x), b = low(y);
+        return String({ '=': a === b, '<>': a !== b, '<': a < b, '>': a > b, '<=': a <= b, '>=': a >= b }[node.op]).toUpperCase();
+      };
+      const x = evaluate(node.a, env), y = evaluate(node.b, env);
+      const many = v => v && v.values && v.values.length > 1;
+      if (!many(x) && !many(y)) return pair(scalar(x, env.at), scalar(y, env.at));
+      const shape = many(x) ? x : y;
+      if (many(x) && many(y) && x.values.length !== y.values.length) fail('#N/A');
+      return arr(shape.values.map((_, k) => pair(many(x) ? x.values[k] : scalar(x, env.at), many(y) ? y.values[k] : scalar(y, env.at))), widthOf(shape));
     }
     if (node.t === 'call') {
       if (node.name === 'SUM') return total(node.args.flatMap(a => { const v = evaluate(a, env); return v && v.values ? v.values : [v]; }));
@@ -343,6 +365,61 @@
         return a <= b ? n : -n;
       }
 
+      // Naming parts of a formula.
+      if (node.name === 'LET') {
+        if (node.args.length < 3 || node.args.length % 2 === 0) fail('#VALUE!');
+        const inner = { ...env, vars: { ...env.vars } };
+        for (let i = 0; i + 1 < node.args.length; i += 2) {
+          if (node.args[i].t !== 'name') fail('#NAME?');
+          inner.vars[node.args[i].v.toLowerCase().replace(/^_xlpm\./, '')] = evaluate(node.args[i + 1], inner);
+        }
+        return evaluate(node.args[node.args.length - 1], inner);
+      }
+      // Formulas that answer with a whole list.
+      const whole = i => { const v = evaluate(arg(i), env); return v && v.values ? v : arr([v]); };
+      const sorted = (rows, keys) => arr(rows.map((row, i) => i).sort((a, b) => keys.reduce((d, [list, way]) => d || order(list[a], list[b]) * way, 0) || a - b).flatMap(i => rows[i]), rows[0].length);
+      if (node.name === 'FILTER') {
+        const from = whole(0), keep = whole(1).values.map(v => v === 'TRUE' || (typeof v === 'number' && v !== 0));
+        const rows = rowsOf(from);
+        if (keep.length !== rows.length) fail('#VALUE!');
+        const out = rows.filter((_, i) => keep[i]);
+        if (out.length) return arr(out.flat(), widthOf(from));
+        return given(2) ? one(arg(2)) : fail('#CALC!');
+      }
+      if (node.name === 'SORT') {
+        const rows = rowsOf(whole(0)), by = given(1) ? number(arg(1)) : 1, way = given(2) ? number(arg(2)) : 1;
+        if (by < 1 || by > rows[0].length) fail('#VALUE!');
+        return sorted(rows, [[rows.map(r => r[by - 1]), way]]);
+      }
+      if (node.name === 'SORTBY') {
+        const rows = rowsOf(whole(0)), keys = [];
+        for (let i = 1; i < node.args.length; i += 2) {
+          const list = whole(i).values;
+          if (list.length !== rows.length) fail('#VALUE!');
+          keys.push([list, given(i + 1) ? number(arg(i + 1)) : 1]);
+        }
+        return keys.length ? sorted(rows, keys) : fail('#VALUE!');
+      }
+      if (node.name === 'UNIQUE') {
+        const from = whole(0), seen = new Set();
+        return arr(rowsOf(from).filter(r => { const k = JSON.stringify(r.map(low)); return !seen.has(k) && seen.add(k); }).flat(), widthOf(from));
+      }
+      if (node.name === 'SEQUENCE' || node.name === 'RANDARRAY') {
+        const rows = given(0) ? Math.floor(number(arg(0))) : 1, cols = given(1) ? Math.floor(number(arg(1))) : 1;
+        if (rows < 1 || cols < 1 || rows * cols > 2000) fail('#VALUE!');
+        const n = Array.from({ length: rows * cols }, (_, i) => i);
+        if (node.name === 'SEQUENCE') {
+          const start = given(2) ? number(arg(2)) : 1, step = given(3) ? number(arg(3)) : 1;
+          return arr(n.map(i => start + i * step), cols);
+        }
+        const min = given(2) ? number(arg(2)) : 0, max = given(3) ? number(arg(3)) : 1, int = given(4) && truth(one(arg(4)));
+        if (min > max) fail('#VALUE!');
+        // Stays put while the pretend sheet redraws; real Excel rolls new numbers each time.
+        const roll = i => { const x = Math.sin((i + 1) * 12.9898 + env.at.row * 78.233) * 43758.5453; return x - Math.floor(x); };
+        return arr(n.map(i => int ? Math.floor(min + roll(i) * (max - min + 1)) : min + roll(i) * (max - min)), cols);
+      }
+      if (node.name === 'COUNTBLANK') return whole(0).values.filter(v => v === null || v === '').length;
+
       // Text.
       const words = i => String(one(arg(i)) ?? '');
       const count = (i, otherwise) => { const n = given(i) ? number(arg(i)) : otherwise; return n < 0 ? fail('#VALUE!') : Math.floor(n); };
@@ -380,6 +457,28 @@
   function resultOf(sheets, sheet, ref) {
     try { return { v: valueOf(sheets, sheet, ref, new Set()) }; }
     catch (e) { return { err: e instanceof CellError ? e.code : '#VALUE!' }; }
+  }
+
+  // Every item a formula answers with, and the shape of the block it fills.
+  function arrayOf(sheets, sheet, ref) {
+    try {
+      const raw = evaluate(F.parse(sheets[sheet][ref].f), { sheets, sheet, at: F.parseCell(ref), seen: new Set([sheet + '!' + ref]) });
+      const a = raw && raw.values ? raw : arr([raw]);
+      return { rows: a.values.length / widthOf(a), cols: widthOf(a), values: a.values, spill: !!a.spill };
+    } catch (e) { return { err: e instanceof CellError ? e.code : '#VALUE!' }; }
+  }
+
+  // The cells a list spills into, keyed by address.
+  function spills(sheets, sheet) {
+    const out = {};
+    for (const [ref, c] of Object.entries(sheets[sheet])) {
+      if (c.f === undefined) continue;
+      const a = arrayOf(sheets, sheet, ref);
+      if (a.err || !a.spill) continue;
+      const at = F.parseCell(ref);
+      a.values.forEach((v, i) => { if (i) out[F.numToCol(at.col + i % a.cols) + (at.row + Math.floor(i / a.cols))] = { v, from: ref }; });
+    }
+    return out;
   }
 
   const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -539,7 +638,7 @@
       [mission.taskSheet]: Math.max(...Object.keys(mission.taskCells).map(r => F.parseCell(r).row)) + 1,
       [mission.dataSheet]: mission.rows.length + 1
     };
-    const yellow = new Set(mission.tasks.flatMap(t => t.targets).filter(x => !x.rule && !x.pivot && !x.chart).map(x => x.cell));
+    const yellow = new Set(mission.tasks.flatMap(t => t.targets).filter(x => !x.rule && !x.pivot && !x.chart).flatMap(XQMission.spillCells));
     const content = ref => {
       const c = sheets[mission.taskSheet][ref];
       return !c ? '' : (c.f !== undefined ? '=' + c.f : String(c.v));
@@ -556,6 +655,7 @@
       const cols = widths[view].map((w, i) => [F.numToCol(i + 1), w]);
       const rows = Array.from({ length: lastRow[view] }, (_, i) => i + 1);
       const block = me.drag && me.drag.sheet === view ? me.drag : (me.pending && me.pending.sheet === view ? me.pending : null);
+      const spilled = spills(sheets, view);
       box.innerHTML = XQXl.grid({
         cols, rows,
         cell: ref => {
@@ -564,6 +664,8 @@
           const editing = onTask && me.editing === ref;
           const style = onTask ? (mission.taskCells[ref] || {}).s : (c && c.s);
           let text = c ? display(style, resultOf(sheets, view, ref)) : '';
+          const s = spilled[ref];
+          if (s && !c) text = display((mission.taskCells[s.from] || {}).s, { v: s.v });
           if (editing) text = input.value;
           const classes = [
             onTask && yellow.has(ref) ? 'yellow' : '',
@@ -895,5 +997,5 @@
     return String(display((mission.taskCells[ref] || {}).s, resultOf(sheets, mission.taskSheet, ref)));
   }
 
-  window.XQPractice = { start, stop, display: (style, cell) => display(style, cell), answer, makeSheets, resultOf, coach, forget: id => { delete books[id]; } };
+  window.XQPractice = { start, stop, display: (style, cell) => display(style, cell), answer, makeSheets, resultOf, arrayOf, coach, forget: id => { delete books[id]; } };
 })();

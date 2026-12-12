@@ -51,6 +51,46 @@
     return '';
   }
 
+  // The whole list a formula answers with, when some inputs are swapped.
+  function list(mission, target, formula, swaps) {
+    const sheets = XQPractice.makeSheets(mission);
+    const cells = sheets[mission.taskSheet];
+    for (const [ref, v] of Object.entries(swaps)) cells[ref] = { v };
+    cells[target.cell] = { f: formula };
+    return XQPractice.arrayOf(sheets, mission.taskSheet, target.cell);
+  }
+
+  const shown = a => a.values.slice(0, 8).join(', ');
+  const sameList = (a, b) => a.rows === b.rows && a.cols === b.cols && a.values.every((v, i) => same(v, b.values[i]));
+
+  // An answer that fills a block: every item must match, now and with other inputs.
+  function listProblem(book, mission, target, cell) {
+    let mine = list(mission, target, cell.f, {});
+    // A function the pretend Excel does not know: read what real Excel filled in.
+    const unknown = mine.err === '#NAME?';
+    if (unknown) {
+      const [rows, cols] = target.spill;
+      const values = XQMission.spillCells(target).map(r => (book.sheets[mission.taskSheet][r] || {}).v);
+      mine = { rows, cols, values: values.map(v => v === undefined ? '' : v) };
+    }
+    if (mine.err) return `Excel would show ${mine.err}. Check the ranges and the brackets.`;
+    if (target.random) {
+      const [rows, cols] = target.spill, { min, max } = target.random;
+      if (mine.rows !== rows || mine.cols !== cols) return `It fills ${mine.rows} by ${mine.cols}. It should fill ${rows} rows and ${cols} column.`;
+      return mine.values.every(v => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max) ? null : `Every number should be a whole number from ${min} to ${max}.`;
+    }
+    const want = list(mission, target, target.formula, {});
+    const trim = a => { if (!unknown) return a; const values = a.values.slice(); while (values.length && values[values.length - 1] === '') values.pop(); return { rows: values.length, cols: a.cols, values }; };
+    if (!sameList(trim(mine), want)) return `It gives ${shown(mine) || 'nothing'}, but it should give ${shown(want)}.`;
+    if (unknown) return null;
+    for (const swaps of target.tries) {
+      const other = list(mission, target, cell.f, swaps), right = list(mission, target, target.formula, swaps);
+      if (right.err) continue;
+      if (other.err || !sameList(other, right)) return 'Right for now, but it would go wrong if the list or the limit changed. Point at the cells, and use the whole list.';
+    }
+    return null;
+  }
+
   // The first thing still wrong with one answer cell, or null.
   function problem(book, mission, target) {
     const cell = (book.sheets[mission.taskSheet] || {})[target.cell];
@@ -71,6 +111,8 @@
     // Some answers must use a particular function (the value alone cannot tell it from another).
     const gone = (target.uses || []).find(name => !new RegExp('\\b' + name + '\\s*\\(', 'i').test(cell.f));
     if (gone) return `Use the ${gone} function for this one, even if another way gives the same number today.`;
+
+    if (target.spill) return listProblem(book, mission, target, cell);
 
     const want = run(mission, target, target.formula, {}).v;
     if (!same(cell.v, want)) return `It shows ${quoted(cell.v ?? '')}, but it should show ${quoted(want)}.${nearMiss(cell.v, want)}`;
@@ -130,7 +172,12 @@
       from = at + piece.length;
       say(words, answer, [at, from], [...reads(piece)]);
     }
-    say(`Put together it reads like this, and ${target.cell} shows ${result}. Now close this and type it yourself.`, answer, null, [target.cell], { happy: true, values: { [home]: result } });
+    const filled = { [home]: result };
+    if (target.spill && !target.random) {
+      const all = list(mission, target, target.formula, {}), at = F.parseCell(target.cell);
+      all.values.forEach((v, i) => { if (i) filled[`${sheet}!${F.numToCol(at.col + i % all.cols)}${at.row + Math.floor(i / all.cols)}`] = String(v); });
+    }
+    say(`Put together it reads like this, and ${target.cell} shows ${result}. Now close this and type it yourself.`, answer, null, [target.cell], { happy: true, values: filled });
 
     const cells = {};
     for (const [ref, c] of Object.entries(mission.taskCells)) if (c.v !== undefined && ref !== 'A2') cells[ref] = String(XQPractice.display(c.s, c));
@@ -142,7 +189,7 @@
           cols: columns.map((w, i) => [F.numToCol(i + 1), Math.round(w * 7) + 8]),
           rows: Array.from({ length: rows }, (_, i) => i + 1),
           cells,
-          yellow: mission.tasks.flatMap(t => t.targets).map(t => t.cell)
+          yellow: mission.tasks.flatMap(t => t.targets).flatMap(XQMission.spillCells)
         }
       },
       chapters: [{ id: 'help', title: `Pip helps with ${target.cell}`, sheet, steps }]

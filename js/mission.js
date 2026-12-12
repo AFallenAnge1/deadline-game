@@ -33,6 +33,9 @@
     return out;
   };
 
+  // The cells an answer fills: one, or a block when the formula spills a list.
+  const spillCells = t => !t.spill ? [t.cell] : cellsOfRange(t.cell + ':' + XQFormula.numToCol(XQFormula.parseCell(t.cell).col + t.spill[1] - 1) + (XQFormula.parseCell(t.cell).row + t.spill[0] - 1));
+
   function create(level, mode, seed) {
     const part = level[mode];
     const random = rng(seed);
@@ -58,10 +61,10 @@
         fixed[ref] = cell.v;
       }
       // Formatting tasks point at cells that already hold data; formula tasks get empty yellow cells.
-      for (const target of block.targets) if (!target.rule && !target.pivot && !target.chart && !target.look && !target.list) cells[target.cell] = { s: target.format === 'number' ? 'answerNumber' : target.format === 'percent' ? 'answerPct' : target.format === 'date' ? 'answerDate' : 'answer' };
+      for (const target of block.targets) if (!target.rule && !target.pivot && !target.chart && !target.look && !target.list) for (const ref of spillCells(target)) cells[ref] = { s: target.format === 'number' ? 'answerNumber' : target.format === 'percent' ? 'answerPct' : target.format === 'date' ? 'answerDate' : 'answer' };
       // A task's wording can depend on the numbers and cells it was built with.
       tasks.push({ id: task.id, title: task.title, text: block.text || task.text, hints: block.hints || task.hints, steps: block.steps || task.steps, demo: task.demo, targets: block.targets, place: block.place });
-      const used = [...Object.keys(block.cells), ...block.targets.map(t => t.cell)].map(r => XQFormula.parseCell(r).row);
+      const used = [...Object.keys(block.cells), ...block.targets.flatMap(spillCells)].map(r => XQFormula.parseCell(r).row);
       row = Math.max(...used) + 2;
     });
 
@@ -104,5 +107,5 @@
     return { ...XQCheckers[level.checker].check(book, mission), book };
   }
 
-  window.XQMission = { create, grade, rng, excelDate, cellsOfRange };
+  window.XQMission = { spillCells, create, grade, rng, excelDate, cellsOfRange };
 })();
