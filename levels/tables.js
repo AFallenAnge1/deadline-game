@@ -26,14 +26,10 @@
     ['Click any single cell inside the list first.', 'Press Ctrl+T, then Enter.'],
     guided ? ['Open the Orders sheet at the bottom.', 'Click any cell in the list.', 'Press [[Ctrl]] + [[T]], then [[Enter]].'] : undefined);
 
-  const biggestFirst = ({ top }) => job(top, { kind: 'sort', keys: [{ key: 'amount', desc: true }] }, [['E1', 'sortDesc']],
-    'Sort the orders by Amount, largest first.',
-    ['Use the little arrow on the Amount heading.', 'Amount arrow > Sort Largest to Smallest.'],
-    ['Click the little arrow on the Amount heading.', 'Pick Sort Largest to Smallest.']);
-
-  const twoLevels = ({ top }) => job(top, { kind: 'sort', keys: [{ key: 'region' }, { key: 'amount', desc: true }] }, [['E1', 'sortDesc'], ['B1', 'sortAsc']],
+  const twoLevels = guided => ({ top }) => job(top, { kind: 'sort', keys: [{ key: 'region' }, { key: 'amount', desc: true }] }, [['E1', 'sortDesc'], ['B1', 'sortAsc']],
     'Sort by Region from A to Z, and inside each region by Amount, largest first.',
-    ['Sort twice, and do the less important one first.', 'First Amount largest to smallest, then Region A to Z. (Or Data > Sort > Add Level.)']);
+    ['Sort twice, and do the less important one first.', 'First Amount largest to smallest, then Region A to Z. (Or Data > Sort > Add Level.)'],
+    guided ? ['Click the little arrow on the Amount heading and pick Sort Largest to Smallest.', 'Now click the arrow on the Region heading and pick Sort A to Z.'] : undefined);
 
   const filter = (column, letter, header, list, guided) => ({ top, random }) => {
     const value = random.pick(list);
@@ -95,7 +91,7 @@
       colWidths: [90],
       tasks: [
         { id: 'g1', title: 'Make it a Table', demo: 'table', build: makeTable(true) },
-        { id: 'g2', title: 'Biggest orders first', demo: 'sort', build: biggestFirst },
+        { id: 'g2', title: 'Area by area, big ones first', demo: 'sort', build: twoLevels(true) },
         { id: 'g3', title: 'One region at a time', demo: 'filter', build: filter('region', 'B', 'Region', REGIONS, true) },
         { id: 'g4', title: 'Add it up', demo: 'total', build: total(true) }
       ]
@@ -109,7 +105,7 @@
       colWidths: [90],
       tasks: [
         { id: 'c1', title: 'Make it a Table', build: makeTable(false) },
-        { id: 'c2', title: 'Area by area, big ones first', build: twoLevels },
+        { id: 'c2', title: 'Area by area, big ones first', build: twoLevels(false) },
         { id: 'c3', title: 'Only this product', build: filter('product', 'D', 'Product', PRODUCTS, false) },
         { id: 'c4', title: 'The total', build: total(false) }
       ]
