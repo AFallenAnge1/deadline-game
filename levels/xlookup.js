@@ -60,7 +60,7 @@
     },
 
     lesson: [
-      { title: 'Find it, bring it back', text: 'XLOOKUP finds one thing in a list and brings back what sits in the same row of another list.', formula: '=XLOOKUP( what_to_find , where_to_look , what_to_bring_back )', example: '=XLOOKUP(B5, Products!$A$2:$A$41, Products!$D$2:$D$41)' },
+      { title: 'Find it, bring it back', text: 'XLOOKUP finds one thing in a list and brings back what sits in the same row of another list. It needs Microsoft 365 or Excel 2021 or newer.', formula: '=XLOOKUP( what_to_find , where_to_look , what_to_bring_back )', example: '=XLOOKUP(B5, Products!$A$2:$A$41, Products!$D$2:$D$41)' },
       { title: 'When it is not there', text: 'A fourth part says what to show when nothing matches. Without it Excel shows #N/A.', formula: '=XLOOKUP( B10 , codes , names , "Not found" )' },
       { title: 'Steps and brackets', text: 'For price steps, a fifth part of -1 takes the next smaller step. 640 lands on the 500 step.', formula: '=XLOOKUP( B5 , from_amounts , fees , , -1 )' },
       { title: 'It looks both ways', text: 'The list you bring back can sit left or right of the list you search. Find a name, bring back its code.', example: '=XLOOKUP(A20, Products!$B$2:$B$41, Products!$A$2:$A$41)' }

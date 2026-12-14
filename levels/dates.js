@@ -80,7 +80,7 @@
     parts: r => [[`B${r}-A${r}`, 'Dates are just numbers of days, so subtracting two dates gives the days between them.']],
     tries: r => [{ ['B' + r]: 46500 }],
     text: () => 'How many days are left from the first date to the deadline? Dates are numbers, so you can subtract them.',
-    hints: c => ['Subtract one date from the other.', 'Deadline minus today.', `=B${c.first}-A${c.first}`]
+    hints: c => ['Subtract one date from the other.', 'Deadline minus the start date.', `=B${c.first}-A${c.first}`]
   });
 
   // Typed text, then a working-day count on the real date.
@@ -123,6 +123,19 @@
       ['DATEVALUE turns typed text into a real date. WEEKDAY, MONTH and YEAR take a date apart.'],
       ['WORKDAY adds working days and skips weekends. Order on Monday March 2nd, deliver in 5 working days: Monday March 9th.', ['C2']],
       ['NETWORKDAYS counts working days between two dates. TODAY gives the date right now. It changes by itself every day.', ['B4']]
+    ],
+    practice: {
+      cols: [['A', 100], ['B', 100], ['C', 100], ['D', 30], ['E', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8],
+      cells: { A1: 'Typed', B1: 'Start', C1: 'End', E1: 'Answer', A2: '2026-03-02', B2: '2026-03-02', C2: '2026-03-13', A4: 'Days needed', B4: 5, A5: 'A Saturday', B5: '2026-03-07' }
+    },
+    build: [
+      ['E2', '=DATEVALUE(A2)', 46083, 'A2 is only text. DATEVALUE turns it into a real date. Excel shows the day number until you format the cell as a date. Type:'],
+      ['E3', '=WEEKDAY(B5,2)', 6, 'WEEKDAY with 2 makes Monday 1, so Saturday is 6. Type:'],
+      ['E4', '=WORKDAY(B2,B4)', '2026-03-09', 'WORKDAY counts forward 5 working days and skips the weekend. Type:'],
+      ['E5', '=NETWORKDAYS(B2,C2)', 10, 'NETWORKDAYS counts the working days between two dates, counting both ends. Type:'],
+      ['E6', '=C2-B2', 11, 'Dates are numbers, so taking one from the other gives the days between. Type:'],
+      ['E7', '=MONTH(B2)', 3, 'MONTH takes the month number out of a date. Type:'],
+      ['E8', '=IF(WEEKDAY(B5,2)>5,"Weekend","Weekday")', 'Weekend', 'Days 6 and 7 are the weekend. Type:']
     ],
     tips: [
       ['Tip: if a date will not behave, check whether it is lined up on the LEFT of the cell. That usually means it is text.'],

@@ -134,7 +134,7 @@
       button: 'Show me formulas that fill a list.'
     },
     lesson: [
-      { title: 'One formula, many cells', text: 'Some formulas answer with a whole list. Write it in one cell and Excel fills the cells under it. This is called spilling. If something is in the way you see #SPILL!.' },
+      { title: 'One formula, many cells', text: 'Some formulas answer with a whole list. Write it in one cell and Excel fills the cells under it. This is called spilling. If something is in the way you see #SPILL!. These list formulas need Microsoft 365 or Excel 2021 or newer.' },
       { title: 'UNIQUE and SORT', text: 'UNIQUE gives each value once. SORT(list, column, order) gives a sorted copy: 1 is smallest or A to Z, -1 is biggest first.', formula: '=SORT(C2:C7,1,-1)' },
       { title: 'FILTER and SORTBY', text: 'FILTER(what to show, test) keeps the rows that pass. SORTBY(what to show, what to sort by, order) sorts one list by another.', formula: '=FILTER(A2:A7,B2:B7="North")' },
       { title: 'SEQUENCE and RANDARRAY', text: 'SEQUENCE(rows, columns, start, step) makes a run of numbers. RANDARRAY(rows, columns, smallest, biggest, TRUE) makes random whole numbers, and draws new ones every time Excel recalculates.', formula: '=SEQUENCE(5,1,100,10)' }
@@ -163,6 +163,17 @@
       ['UNIQUE, SORT, FILTER and SORTBY all work this way, and they update when the list changes.', ['C2']],
       ['Keep the cells below empty. If something is in the way, you see #SPILL!.'],
       ['SEQUENCE and RANDARRAY make numbers from nothing: tell them how many rows and columns you want.']
+    ],
+    practice: {
+      cols: [['A', 80], ['B', 80], ['C', 70], ['D', 30], ['E', 220]], rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+      cells: { A1: 'Name', B1: 'Region', C1: 'Sales', E1: 'Answer', A2: 'Ben', B2: 'North', C2: 120, A3: 'Ava', B3: 'South', C3: 300, A4: 'Carla', B4: 'North', C4: 200 }
+    },
+    build: [
+      ['E2', '=UNIQUE(B2:B4)', { E2: 'North', E3: 'South' }, 'One formula, and the list spills down by itself. UNIQUE gives each region once. Type:'],
+      ['E5', '=SORT(C2:C4,1,-1)', { E5: 300, E6: 200, E7: 120 }, 'SORT with -1 puts the biggest first. Type:'],
+      ['E9', '=FILTER(A2:A4,B2:B4="North")', { E9: 'Ben', E10: 'Carla' }, 'FILTER takes what to show, then the test. Type:'],
+      ['E12', '=SORTBY(A2:A4,C2:C4,-1)', { E12: 'Ava', E13: 'Carla', E14: 'Ben' }, 'SORTBY shows the names in the order of their sales. Type:'],
+      ['E16', '=SEQUENCE(3,1,100,10)', { E16: 100, E17: 110, E18: 120 }, 'SEQUENCE: 3 rows, 1 column, start at 100, step 10. Type:']
     ],
     tips: [
       ['Tip: write the formula in the top cell only. Do not copy it down.', ['C2']],

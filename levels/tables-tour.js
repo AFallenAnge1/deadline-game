@@ -55,7 +55,7 @@
       ]),
 
       chapter('tricks', 'Before the challenge', [
-        { say: 'To sort two ways, sort the less important column first, then the more important one.' },
+        { say: 'To sort two ways in real Excel, press Data, then Sort, and use Add Level. The first level is the most important.' },
         { say: 'And clear a filter before you sort, or the hidden rows get left behind.' },
         { say: 'The clock only starts when you press Download. Good luck!', happy: true }
       ])

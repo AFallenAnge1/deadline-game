@@ -39,8 +39,8 @@
         { say: 'Always ask what should happen when the two are equal. Now you try Task 2.', point: 'cell:C15', happy: true }
       ]),
 
-      chapter('bonus', 'Task 3: numbers as answers', sheet([18, 19, 20, 21, 22, 23], { A19: 'Sales goal', B19: '30', A20: 'Name', B20: 'Sales', C20: 'Bonus', A21: 'Diego', B21: '44', A22: 'Elena', B22: '12', A23: 'Farid', B23: '30' }, ['C21', 'C22', 'C23']), [
-        ...build('C21', '=IF(B21>=$B$19,50,0)', ['$50', '$0', '$50'], 'The answers can be numbers. Numbers need no quote marks. Type:'),
+      chapter('bonus', 'Task 3: numbers as answers', sheet([18, 19, 20, 21, 22, 23], { A18: 'Bonus amount', B18: '$50', A19: 'Sales goal', B19: '30', A20: 'Name', B20: 'Sales', C20: 'Bonus', A21: 'Diego', B21: '44', A22: 'Elena', B22: '12', A23: 'Farid', B23: '30' }, ['C21', 'C22', 'C23']), [
+        ...build('C21', '=IF(B21>=$B$19,$B$18,0)', ['$50', '$0', '$50'], 'The answers can be numbers. The bonus has its own cell, B18, so point at it and lock it. Type:'),
         { say: 'Words get quotes, numbers do not. Now you try Task 3.', point: 'cell:C23', happy: true }
       ]),
 

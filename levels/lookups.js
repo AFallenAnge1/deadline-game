@@ -152,7 +152,9 @@
       { title: 'Look it up in a table', text: 'VLOOKUP finds a value in the FIRST column of a table and gives back something from the same row. You say which column by counting. FALSE at the end means: find exactly this.', formula: '=VLOOKUP(A12,$A$6:$C$11,3,FALSE)' },
       { title: 'Sideways tables', text: 'HLOOKUP is the same idea for a table laid out sideways: it looks along the top ROW and gives back a row.', example: '=HLOOKUP(A12,$B$6:$F$8,2,FALSE)' },
       { title: 'Near matches', text: 'With TRUE at the end, the value does not have to be in the table. Excel takes the biggest step that is not above it. Perfect for tax bands, commissions and grades. The table must be sorted from small to large.', example: '=VLOOKUP(A12,$A$6:$B$9,2,TRUE)' },
-      { title: 'INDEX and MATCH', text: 'MATCH finds the position of something in a list. INDEX gives back what sits at a position. Together they look anywhere, even to the left, which VLOOKUP cannot do.', formula: '=INDEX($A$6:$A$11,MATCH(A12,$C$6:$C$11,0))' }
+      { title: 'INDEX and MATCH', text: 'MATCH finds the position of something in a list. INDEX gives back what sits at a position. Together they look anywhere, even to the left, which VLOOKUP cannot do.', formula: '=INDEX($A$6:$A$11,MATCH(A12,$C$6:$C$11,0))' },
+      { title: 'Which one should you use?', text: 'With Microsoft 365 or Excel 2021 or newer, XLOOKUP is the better habit: it looks in any direction and does not break when someone inserts a column. You still need VLOOKUP and INDEX with MATCH for older files and for the exam.' },
+      { title: 'IFERROR hides every mistake', text: 'IFERROR swaps any error for your message, including a misspelled function or a broken reference. Get the formula working first, then wrap it. IFNA catches only the not-found error.', example: '=IFNA(VLOOKUP(A12,$A$6:$C$11,3,FALSE),"Not found")' }
     ],
     guided: [['Find the product', name], ['Find the price', price], ['Look sideways', sideways], ['Commission by sales', commission]],
     challenge: [['Price, or "Not found"', safe], ['Where is it in the list?', matchPos], ['The item at a position', byPosition], ['Look to the left', toTheLeft], ['Grade from a score', grades]],
@@ -167,6 +169,19 @@
       ['VLOOKUP takes the code to find, the table, and which column to give back. Count from the left of the table: Code is 1, Product is 2, Price is 3.', ['B5']],
       ['The last part matters. FALSE means find exactly this code. TRUE means take the nearest step down, great for commission bands.'],
       ['INDEX and MATCH split the job in two. MATCH finds the row. INDEX takes a value from that row in any column, even to the left.']
+    ],
+    practice: {
+      cols: [['A', 90], ['B', 90], ['C', 70], ['D', 30], ['E', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      cells: { A1: 'Code', B1: 'Product', C1: 'Price', E1: 'Answer', A2: 'P-10', B2: 'Notebook', C2: 4, A3: 'P-11', B3: 'Pen set', C3: 6, A4: 'P-12', B4: 'Stapler', C4: 9, A6: 'Order code', B6: 'P-11', A7: 'Bad code', B7: 'P-99', A8: 'Sales', B8: 640, A10: 'From', B10: 'Rate %', A11: 0, B11: 5, A12: 500, B12: 8, A13: 1000, B13: 10, A15: 'Code', B15: 'P-10', C15: 'P-11', A16: 'Product', B16: 'Notebook', C16: 'Pen set' }
+    },
+    build: [
+      ['E2', '=VLOOKUP(B6,A2:C4,2,FALSE)', 'Pen set', 'VLOOKUP takes the code, the table, which column to give back, and FALSE for an exact match. Type:'],
+      ['E3', '=VLOOKUP(B6,$A$2:$C$4,3,FALSE)', 6, 'Column 3 is the price. The $ signs pin the table, ready to copy down. Type:'],
+      ['E4', '=MATCH(B6,A2:A4,0)', 2, 'MATCH gives the position of the code in the list. 0 means exact. Type:'],
+      ['E5', '=INDEX(C2:C4,MATCH(B6,A2:A4,0))', 6, 'INDEX takes the item at that position. Together they can look in any direction. Type:'],
+      ['E6', '=IFERROR(VLOOKUP(B7,A2:C4,3,FALSE),"Not found")', 'Not found', 'P-99 is not in the list. IFERROR shows your own words instead of an error. Type:'],
+      ['E7', '=VLOOKUP(B8,A11:B13,2,TRUE)', 8, 'TRUE takes the biggest step not above 640, which is 500. The steps must run from small to large. Type:'],
+      ['E8', '=HLOOKUP(B6,B15:C16,2,FALSE)', 'Pen set', 'HLOOKUP is for a table laid sideways: it looks along the top row, then gives back row 2. Type:']
     ],
     tips: [
       ['Tip: pin the table with $ so it stays put when you copy the formula down: $A$2:$C$11.'],

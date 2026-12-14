@@ -22,6 +22,13 @@
       return { ref: 'B' + row, fixed: `$B$${row}`, v };
     });
     const head = top + o.limits.length + 1;
+    // A second amount, in D and E beside the first limit.
+    if (o.side) {
+      const [name, v] = o.side, row = top + 1;
+      cells['D' + row] = label(name);
+      cells['E' + row] = input(v, 'inputMoney');
+      limits.push({ ref: 'E' + row, fixed: `$E$${row}`, v });
+    }
     const letter = String.fromCharCode(64 + o.heads.length);
     o.heads.forEach((h, i) => { cells[String.fromCharCode(65 + i) + head] = label(h); });
     const names = o.names(random);
@@ -36,7 +43,7 @@
         refs: [...o.reads.map(c => c + r), ...limits.map(l => l.ref)],
         lock: limits.map(l => l.ref),
         parts: o.parts(r, limits),
-        tries: o.tries(r, limits)
+        tries: o.tries(r, limits).concat(o.side ? [0, -1].map(d => ({ ['B' + r]: limits[0].v + d, [limits[1].ref]: limits[1].v + 25 })) : [])
       };
     });
     const first = head + 1, last = head + names.length;
@@ -81,19 +88,19 @@
   });
 
   const bonus = decide({
-    limits: [['Sales goal', r => r.pick([20, 30, 40])]],
+    limits: [['Sales goal', r => r.pick([20, 30, 40])]], side: ['Bonus amount', 50],
     heads: ['Name', 'Sales', 'Bonus'], reads: ['B'],
     names: r => r.shuffle(PEOPLE).slice(0, 4), rows: (r, [goal]) => [around(r, goal, 4, 2)],
-    formula: (r, [m]) => `IF(B${r}>=${m.fixed},50,0)`,
-    parts: (r, [m]) => [
+    formula: (r, [m, b]) => `IF(B${r}>=${m.fixed},${b.fixed},0)`,
+    parts: (r, [m, b]) => [
       [`B${r}>=${m.fixed}`, 'Did they reach the goal? Reaching it exactly counts.'],
-      ['50', 'A number needs no quote marks.'],
+      [b.fixed, 'The bonus, kept in its own cell so it is easy to change.'],
       ['0', 'No goal, no bonus.']
     ],
     tries: (r, [m]) => edges('B' + r, m.v),
-    text: ([m]) => `Anyone who sold ${m.ref} or more earns a 50 bonus, everyone else 0.`,
-    hints: (first, [m]) => ['The two answers are numbers, so no quotes.', `=IF(B${first}>=${m.fixed},50,0)`],
-    steps: (first, last, [m], c) => [`In ${c}${first} type =IF(`, `Click B${first}, type [[>=]], click ${m.ref} and press [[F4]].`, 'Type ,50,0) and press [[Enter]].', `Copy it down to ${c}${last}.`]
+    text: ([m, b]) => `Anyone who sold ${m.ref} or more earns the bonus in ${b.ref}, everyone else 0.`,
+    hints: (first, [m, b]) => ['Point at the bonus cell instead of typing 50, and lock it with $. 0 needs no quotes.', `=IF(B${first}>=${m.fixed},${b.fixed},0)`],
+    steps: (first, last, [m, b], c) => [`In ${c}${first} type =IF(`, `Click B${first}, type [[>=]], click ${m.ref} and press [[F4]].`, `Type a comma, click ${b.ref}, press [[F4]], then type ,0) and press [[Enter]].`, `Copy it down to ${c}${last}.`]
   });
 
   const cleared = decide({
@@ -114,14 +121,14 @@
   });
 
   const shipping = decide({
-    limits: [['Free shipping from', r => r.pick([40, 50, 75]), 'inputMoney']],
+    limits: [['Free shipping from', r => r.pick([40, 50, 75]), 'inputMoney']], side: ['Shipping fee', 8],
     heads: ['Order', 'Total', 'Shipping'], reads: ['B'], styles: ['inputMoney'],
     names: () => ['Order 1', 'Order 2', 'Order 3', 'Order 4', 'Order 5'], rows: (r, [free]) => [around(r, free, 5, 3)],
-    formula: (r, [m]) => `IF(B${r}>=${m.fixed},0,8)`,
-    parts: (r, [m]) => [[`B${r}>=${m.fixed}`, 'Is the order big enough for free shipping?'], ['0', 'Yes: shipping costs nothing.'], ['8', 'No: shipping costs 8.']],
+    formula: (r, [m, fee]) => `IF(B${r}>=${m.fixed},0,${fee.fixed})`,
+    parts: (r, [m, fee]) => [[`B${r}>=${m.fixed}`, 'Is the order big enough for free shipping?'], ['0', 'Yes: shipping costs nothing.'], [fee.fixed, 'No: pay the fee. It has its own cell, so it is easy to change.']],
     tries: (r, [m]) => edges('B' + r, m.v),
-    text: ([m]) => `Orders of ${m.ref} or more ship free (0); the rest pay 8.`,
-    hints: (first, [m]) => ['"Of that amount or more" means >=.', `=IF(B${first}>=${m.fixed},0,8)`]
+    text: ([m, fee]) => `Orders of ${m.ref} or more ship free (0); the rest pay the fee in ${fee.ref}.`,
+    hints: (first, [m, fee]) => ['"Of that amount or more" means >=.', `=IF(B${first}>=${m.fixed},0,${fee.fixed})`]
   });
 
   const reorder = decide({
@@ -194,7 +201,7 @@
     guided: {
       sheetName: 'Warm-up',
       sheetTitle: 'Warm-up: four decisions, no clock',
-      colWidths: [22, 14, 14, 14],
+      colWidths: [22, 14, 14, 18, 10],
       tasks: [
         { id: 'g1', title: 'Pass or retry', demo: 'pass', build: pass },
         { id: 'g2', title: 'Over budget?', demo: 'over', build: budget },
@@ -208,7 +215,7 @@
       heading: 'Decide it all',
       sheetName: 'Cafe',
       sheetTitle: 'Café: let the sheet decide',
-      colWidths: [22, 14, 14, 14],
+      colWidths: [22, 14, 14, 18, 10],
       tasks: [
         { id: 'c1', title: 'Free shipping', build: shipping },
         { id: 'c2', title: 'What to reorder', build: reorder },

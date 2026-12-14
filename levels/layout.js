@@ -98,7 +98,7 @@
       { title: 'Rows and columns move', text: 'Right-click a row number or column letter to Insert or Delete. Excel shifts everything else along for you.' },
       { title: 'Fit the words', text: 'Wrap Text keeps a long note inside its cell. Indent and Orientation change how text sits. Row Height sets how tall a row is.', formula: 'Home > Wrap Text, Orientation, Format' },
       { title: 'Named looks', text: 'Cell Styles are ready-made looks with names, such as Good, Bad and Heading 2.', formula: 'Home > Cell Styles' },
-      { title: 'Wipe the looks', text: 'Clear Formats removes colour and bold but keeps every value.', formula: 'Home > Clear > Clear Formats' },
+      { title: 'Wipe the looks', text: 'Clear Formats removes colour and bold but keeps every value. It removes number formats too, so money loses its $ and a date turns into a plain number.', formula: 'Home > Clear > Clear Formats' },
       { title: 'Paste Values', text: 'Copy a formula and paste it as a value: the number stays, the formula is gone.', formula: 'Ctrl+C, then Paste > Values' }
     ],
 

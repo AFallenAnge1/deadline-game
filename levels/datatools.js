@@ -34,17 +34,17 @@
   });
 
   // Flash Fill by formula: pull one part out of a text.
-  const split = (heads, formula, say, note) => XQKit.table({
+  const split = (heads, formula, say, note, how = 'LEFT takes letters from the start.') => XQKit.table({
     heads, reads: ['A'], lockInputs: false,
     rows: random => full(random).slice(0, 5).map(n => [n]),
     formula: (r, c) => formula(r),
     parts: (r, c) => say(r),
     tries: r => [{ ['A' + r]: 'Mia Long' }],
     text: c => note(c),
-    hints: c => [`Find the space with FIND(" ", A${c.first}).`, `LEFT takes letters from the start.`, '=' + formula(c.first)]
+    hints: c => [`Find the space with FIND(" ", A${c.first}).`, how, '=' + formula(c.first)]
   });
   const firstNames = split(['Full name', 'First name'], r => `LEFT(A${r},FIND(" ",A${r})-1)`, r => [[`FIND(" ",A${r})`, 'Where is the space? FIND says which letter it is.'], ['-1', 'The name ends one letter before the space.'], [`LEFT(A${r},...)`, 'LEFT keeps that many letters from the start.']], c => `Each full name has a first name before the space. Pull the first name out into column B. It must still work if you type a different name.`);
-  const lastNames = split(['Full name', 'Last name'], r => `RIGHT(A${r},LEN(A${r})-FIND(" ",A${r}))`, r => [[`LEN(A${r})`, 'How many letters in all.'], [`FIND(" ",A${r})`, 'Where the space is.'], [`RIGHT(A${r},...)`, 'Keep the letters after the space: the total minus the position of the space.']], c => `Pull the LAST name out of each full name into column B.`);
+  const lastNames = split(['Full name', 'Last name'], r => `RIGHT(A${r},LEN(A${r})-FIND(" ",A${r}))`, r => [[`LEN(A${r})`, 'How many letters in all.'], [`FIND(" ",A${r})`, 'Where the space is.'], [`RIGHT(A${r},...)`, 'Keep the letters after the space: the total minus the position of the space.']], c => `Pull the LAST name out of each full name into column B.`, 'RIGHT takes letters from the end. How many? All of them (LEN) minus the position of the space.');
   const domains = XQKit.table({
     heads: ['Email', 'Domain'], reads: ['A'], lockInputs: false,
     rows: random => random.shuffle(['ava@mail.com', 'ben@school.org', 'carla@shop.net', 'diego@mail.com', 'elena@club.org']).map(e => [e]),
@@ -95,6 +95,18 @@
       ['COUNTIF counts how many times a value shows up in a list. A-101 appears twice, so it is a repeat.', ['A2', 'A4']],
       ['Lock the list with $ so it does not slide when you copy the formula down: $A$2:$A$4.', ['A6']],
       ['The same idea checks numbers (are they between two limits?), splits text apart (LEFT, RIGHT, MID with FIND) and adds up groups (SUMIF).']
+    ],
+    practice: {
+      cols: [['A', 60], ['B', 90], ['C', 60], ['D', 110], ['E', 30], ['F', 60], ['G', 60], ['H', 210]], rows: [1, 2, 3, 4, 5, 6, 7],
+      cells: { A1: 'Order', B1: 'Name', C1: 'Guests', D1: 'Email', F1: 'Region', G1: 'Sales', H1: 'Answer', A2: 'A-101', B2: 'Mia Long', C2: 4, D2: 'mia@mail.com', F2: 'North', G2: 100, A3: 'A-102', B3: 'Sam Ortiz', C3: 12, F3: 'South', G3: 80, A4: 'A-101', F4: 'North', G4: 50, A6: 'Min', B6: 1, A7: 'Max', B7: 10 }
+    },
+    build: [
+      ['H2', '=IF(COUNTIF($A$2:$A$4,A2)>1,"Repeat","Once")', 'Repeat', 'Is this order number in the list more than once? Lock the list so you can copy the formula down. Type:'],
+      ['H3', '=IF(AND(C2>=$B$6,C2<=$B$7),"OK","Check")', 'OK', 'AND needs both limits to be respected. Type:'],
+      ['H4', '=LEFT(B2,FIND(" ",B2)-1)', 'Mia', 'FIND says where the space is. LEFT keeps everything before it. Type:'],
+      ['H5', '=RIGHT(B2,LEN(B2)-FIND(" ",B2))', 'Long', 'For the last name, take the whole length minus the position of the space. Type:'],
+      ['H6', '=MID(D2,FIND("@",D2)+1,50)', 'mail.com', 'MID starts just after the @. 50 simply means "all the rest". Type:'],
+      ['H7', '=SUMIF($F$2:$F$4,F2,$G$2:$G$4)', 150, 'SUMIF gives the total for this row\'s region. Type:']
     ],
     tips: [
       ['Tip: for names, FIND(" ", A2) tells you where the space is. LEFT takes everything before it.'],

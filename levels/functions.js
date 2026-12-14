@@ -53,7 +53,8 @@
       { title: 'Biggest and smallest', text: 'MAX finds the biggest number in a list. MIN finds the smallest. The list can be any size.', formula: '=MAX(B5:B9)        =MIN(B5:B9)' },
       { title: 'How many numbers?', text: 'COUNT counts the cells that hold a number. Words and blank cells are skipped.', formula: '=COUNT(B21:B26)' },
       { title: 'How many filled in?', text: 'COUNTA counts every cell that is not blank, words included.', formula: '=COUNTA(B30:B35)' },
-      { title: 'Mix them', text: 'A function is a number you can do math with. The gap between the best and the worst is one take away the other.', example: '=MAX(B5:B9)-MIN(B5:B9)' }
+      { title: 'Mix them', text: 'A function is a number you can do math with. The gap between the best and the worst is one take away the other.', example: '=MAX(B5:B9)-MIN(B5:B9)' },
+      { title: 'When Excel says no', text: '#DIV/0! means you divided by zero or by an empty cell. #NAME? means a word is misspelled, or text is missing its quote marks. #REF! means a cell the formula used was deleted. #VALUE! means it met text where it needed a number. #### is not an error: the column is just too narrow.' }
     ],
 
     guided: {

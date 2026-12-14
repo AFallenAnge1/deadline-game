@@ -24,7 +24,7 @@
   const same = (a, b) => typeof b === 'number' ? Math.abs(Number(a) - b) < 1e-9 && typeof a === 'number' : String(a === undefined ? '' : a) === String(b);
 
   const WANT = {
-    currency: 'a currency format: select the cells, then Home > Number, the $ button',
+    currency: 'a money format: select the cells, then Home > Number, the $ button (Accounting)',
     percent: 'a percent format: select the cells, then Home > Number, the % button',
     date: 'a date format: select the cells, then Home > Number > Short Date'
   };

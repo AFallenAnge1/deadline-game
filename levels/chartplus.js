@@ -56,7 +56,7 @@
       { title: 'How is it spread? Histogram and box', text: 'A histogram counts how many values fall in each range. A box and whisker shows the middle, the spread and the oddballs for each group.' },
       { title: 'Who drops out? Funnel', text: 'A funnel lines up stages from widest to narrowest, so you see where people leave.' },
       { title: 'Big picture of parts: treemap and sunburst', text: 'A treemap packs shares into boxes. A sunburst does the same in rings, with groups inside groups.' },
-      { title: 'Two measures at once: combo', text: 'A combo mixes columns with a line, such as revenue as columns and margin as a line. Insert > Combo, or change one series\' type.' },
+      { title: 'Two measures at once: combo', text: 'A combo mixes columns with a line, such as revenue as columns and margin as a line. When the two are very different sizes, put the line on a secondary axis (a second scale on the right), or it lies flat. Insert > Combo, or change one series\' type.' },
       { title: 'Newer charts live in a different place', text: 'They are on the Insert tab behind the small icons, not in the first column and pie menus. A filled map (shaded countries or states) is there too, but it needs an online connection, so you will only see it in real life.' }
     ],
 
@@ -67,7 +67,7 @@
       tasks: [
         { id: 'g1', title: 'Where did the profit go?', build: job(1, { heads: ['Item', 'Amount'], labelCols: 1, columns: random => [['Opening', 'Sales', 'Costs', 'Refunds'], [random.int(200, 400), random.int(120, 300), -random.int(60, 150), -random.int(10, 50)]], want: { type: 'waterfall', title: 'Profit Walk' }, where: 'Insert > Charts > Waterfall, Funnel, Stock, Surface or Radar > Waterfall', text: b => `Show how the money moved: start, rises and falls. Chart ${b} as a waterfall with a title.`, hints: ['A starting number, then rises and falls.', 'Waterfall, under Insert > Charts.'] }) },
         { id: 'g2', title: 'How were the scores spread?', build: job(2, { heads: ['Score'], labelCols: 0, columns: random => [Array.from({ length: 12 }, () => random.int(40, 100))], want: { type: 'histogram', title: 'Score Spread' }, where: 'Insert > Charts > Statistical > Histogram', text: b => `How are the test scores spread out? Chart ${b} as a histogram with a title.`, hints: ['Counting how many fall in each range.', 'Histogram, under the Statistical icon.'] }) },
-        { id: 'g3', title: 'Revenue and margin together', build: job(3, { heads: ['Month', 'Revenue', 'Margin'], labelCols: 1, columns: random => [MONTHS.slice(0, 4), Array.from({ length: 4 }, (_, i) => 100 + i * 20 + random.int(0, 15)), Array.from({ length: 4 }, () => random.int(10, 40))], want: { type: 'combo', kinds: ['column', 'line'], title: 'Revenue and Margin' }, where: 'Insert > Charts > Combo > Clustered Column - Line', text: b => `Show revenue as columns and margin as a line. Chart ${b} as a combo with a title.`, hints: ['Two measures on one chart.', 'Combo: columns plus a line.'] }) }
+        { id: 'g3', title: 'Revenue and margin together', build: job(3, { heads: ['Month', 'Revenue', 'Margin'], labelCols: 1, columns: random => [MONTHS.slice(0, 4), Array.from({ length: 4 }, (_, i) => 100 + i * 20 + random.int(0, 15)), Array.from({ length: 4 }, () => random.int(10, 40))], want: { type: 'combo', kinds: ['column', 'line'], secondary: true, title: 'Revenue and Margin' }, where: 'Insert > Charts > Combo > Clustered Column - Line on Secondary Axis', text: b => `Show revenue as columns and margin as a line with its own secondary axis. Chart ${b} as a combo with a title.`, hints: ['Revenue and margin are different sizes, so the line needs a scale of its own.', 'Combo: Clustered Column - Line on Secondary Axis.'] }) }
       ]
     },
 
@@ -103,7 +103,7 @@
     ],
     tips: [
       ['Tip: a histogram needs only one column of numbers. Excel counts them into ranges for you.'],
-      ['Tip: for a combo, pick Combo and set one series to a line. Good luck!']
+      ['Tip: for a combo, set one series to a line, and tick Secondary Axis when its numbers are a different size. Good luck!']
     ]
   });
 })();

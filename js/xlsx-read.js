@@ -288,6 +288,7 @@
         sheet,
         type,
         kinds,
+        secondary: all(plot, 'valAx').length > 1,
         pivot: made ? made.textContent.slice(made.textContent.lastIndexOf('!') + 1) : null,
         dataLabels: all(plot, 'showVal').some(n => n.getAttribute('val') !== '0'),
         series: all(plot, 'ser').map(s => ({ labels: formula(s, 'cat'), values: formula(s, 'val') })),

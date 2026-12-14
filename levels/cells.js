@@ -41,8 +41,8 @@
     const rows = random.shuffle(names).slice(0, 3).map(n => [n, ...heads.slice(1).map(() => random.int(300, 9000) / 4)]);
     const range = `B${top + 2}:${L(heads.length)}${top + 4}`;
     return job(top, block(top, heads, rows), 'currency', range, {
-      text: `The numbers in ${range} are money. Format them as currency.`,
-      hints: ['Select only the numbers, not the headings.', 'Home tab, Number group: the $ button.']
+      text: `The numbers in ${range} are money. Show them with a dollar sign, in the Accounting format.`,
+      hints: ['Select only the numbers, not the headings.', 'Home tab, Number group: the $ button. It applies the Accounting format.']
     });
   };
 
@@ -121,7 +121,7 @@
 
     lesson: [
       { title: 'Looks, not values', text: 'Formatting changes how a cell is shown. The value underneath stays the same, so never retype a number to make it look nicer.' },
-      { title: 'Number formats', text: 'The Number group on the Home tab decides how a number reads.', formula: '$ money · % percent · Short Date', example: '0.45 shows as 45%' },
+      { title: 'Number formats', text: 'The Number group on the Home tab decides how a number reads. Money has two formats: the $ button gives Accounting, which lines the $ up at the left of the cell. Currency, picked from the box above it, keeps the $ against the number. The exam asks for them by name.', formula: '$ Accounting · % percent · Short Date', example: '0.45 shows as 45%' },
       { title: 'Make headings stand out', text: 'Bold (Ctrl+B) and a fill color tell the eye where a list starts.' },
       { title: 'Room to breathe', text: 'Double-click the line between two column letters to fit a column. Borders and Merge & Center finish the page.' }
     ],

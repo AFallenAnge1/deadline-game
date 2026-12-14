@@ -41,7 +41,9 @@
       { title: 'A workbook has sheets', text: 'The tabs at the bottom are sheets. One file can hold many: one for the records, one for the report. Give each tab a clear name.' },
       { title: 'Reach across sheets', text: 'Write the sheet name, then an exclamation mark, then the cells.', formula: '=SUM(Dues!C2:C13)' },
       { title: 'Spaces need quote marks', text: 'If the tab name has a space, wrap it in single quotes.', example: "=SUM('Club Dues'!C2:C13)" },
-      { title: 'Click to build it', text: 'You do not have to type the address. Start the formula, click the other tab, and drag over the cells. Excel writes the sheet name for you.' }
+      { title: 'Click to build it', text: 'You do not have to type the address. Start the formula, click the other tab, and drag over the cells. Excel writes the sheet name for you.' },
+      { title: 'Count or add only some rows', text: 'COUNTIF counts the cells that pass a test. SUMIF finds the rows that pass, then adds the numbers beside them: where to look, what to match, what to add.', formula: '=COUNTIF(C2:C13,">30")        =SUMIF(B2:B13,"Jan",C2:C13)' },
+      { title: 'Biggest, and glued together', text: 'MAX gives the biggest number in a list. The & sign joins pieces into one sentence, with your own words in quote marks.', formula: '=MAX(C2:C13)        =A2&" paid "&C2' }
     ],
     guided: [['Add up the dues', total], ['Count the payments', count], ['Biggest payment', biggest], ['A sentence from two sheets', first]],
     challenge: [['Total paid', total], ['Average payment', average], ['The big payments', bigOnes], ['January only', january], ['Ava\'s share', avaShare]],
@@ -57,10 +59,21 @@
       ['The sheet name, an exclamation mark, then the cells: Dues!C2:C13. Read it as "on the Dues sheet, cells C2 to C13".', ['B3']],
       ['Easy way: type =SUM( then click the Dues tab and drag over the Paid numbers. Excel writes the address for you.']
     ],
+    practice: {
+      cols: [['A', 80], ['B', 80], ['C', 70], ['D', 30], ['E', 230]], rows: [1, 2, 3, 4, 5, 6],
+      cells: { A1: 'Member', B1: 'Month', C1: 'Paid', A2: 'Ava', B2: 'Jan', C2: 25, A3: 'Ben', B3: 'Jan', C3: 40, A4: 'Ava', B4: 'Feb', C4: 35, A5: 'Ben', B5: 'Feb', C5: 20 }
+    },
+    build: [
+      ['E2', '=COUNTIF(C2:C5,">30")', 2, 'These are dues records. How many payments are over 30? COUNTIF takes where to look, then the test. On another sheet you would put Dues! in front of the cells. Type:'],
+      ['E3', '=SUMIF(B2:B5,"Jan",C2:C5)', 65, 'Now only January money. SUMIF takes where to look, what to match, then what to add. Type:'],
+      ['E4', '=SUMIF(A2:A5,"Ava",C2:C5)/SUM(C2:C5)', 0.5, 'Ava\'s share is her total divided by everyone\'s total. 0.5 means half. Type:'],
+      ['E5', '=A2&" paid "&C2', 'Ava paid 25', 'The & sign glues pieces together. Words and spaces go inside quote marks. Type:'],
+      ['E6', '=MAX(C2:C5)', 40, 'MAX picks the biggest payment. Type:']
+    ],
     tips: [
       ['Tip: a formula that reaches another sheet updates when the records change. That is the whole point of keeping them apart.'],
       ['Tip: a tab name with a space, like Club Dues, goes in single quotes: \'Club Dues\'!C2.', ['B3']],
-      ['SUMIF and COUNTIF add or count only the rows that pass a test, like only January. You will need them. Good luck!']
+      ['COUNTIF and SUMIF count or add only the rows that pass a test, like only January. The lesson cards show both. Good luck!']
     ]
   });
 })();

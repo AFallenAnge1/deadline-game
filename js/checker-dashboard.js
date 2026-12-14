@@ -4,7 +4,7 @@
  *
  * chart target = { cell, chart: { type: 'column'|'bar'|'line'|'pie'|'waterfall'|'histogram'|'box'|'funnel'|'treemap'|'sunburst'|'combo',
  *                                 types?: also accepted, labels?: 'A6:A9' (a histogram has none), values: 'B6:B9',
- *                                 values2?: a second series (combo), kinds?: ['column', 'line'], title?: Pip's example, dataLabels? } }
+ *                                 values2?: a second series (combo), kinds?: ['column', 'line'], secondary?: true, title?: Pip's example, dataLabels? } }
  * chart (from the file or the pretend Excel) = { sheet, type, kinds?, series: [{ labels, values }], title }
  */
 (function () {
@@ -49,6 +49,7 @@
     } else if (want.kinds && !want.kinds.every(k => (chart.kinds || [chart.type]).includes(k))) {
       out.push({ kind: 'type', text: `A combo chart mixes two kinds: ${want.kinds.join(' and ')}. Yours has ${(chart.kinds || [chart.type]).join(' and ')}. Right-click one set of numbers, choose Change Series Chart Type, and pick the other kind.` });
     }
+    if (want.secondary && chart.type === 'combo' && !chart.secondary) out.push({ kind: 'type', text: 'The line needs a scale of its own. Right-click the line, choose Format Data Series, and pick Secondary Axis.' });
     const count = want.values2 ? 2 : 1;
     if (chart.series.length !== count) {
       out.push({ kind: 'data', text: `Your chart draws ${chart.series.length} sets of numbers, and this one needs ${count}. Select ${block}, then insert the chart again.` });

@@ -42,7 +42,7 @@
     parts: c => [[`${c.reg},${c.ex[0].ref}`, 'First condition: the region is the one in the cell.'], [`${c.amt},">="&${c.ex[1].ref}`, 'Second condition: the sale is at least the amount in the cell. The & glues the ">=" sign to the number in the cell.']],
     tries: c => [{ [c.ex[1].ref]: 250 }, { [c.ex[0].ref]: c.rows.find(r => r[0] !== c.ex[0].v)[0] }],
     text: c => `How many sales in the region shown in ${c.ex[0].ref} were AT LEAST the amount in ${c.ex[1].ref}? COUNTIFS counts rows that pass every condition.`,
-    hints: c => ['COUNTIFS(range, condition, range, condition).', 'For "at least", glue the sign to the cell: ">="&B14.', `=COUNTIFS(${c.reg},${c.ex[0].ref},${c.amt},">="&${c.ex[1].ref})`]
+    hints: c => ['COUNTIFS(range, condition, range, condition).', `For "at least", glue the sign to the cell: ">="&${c.ex[1].ref}.`, `=COUNTIFS(${c.reg},${c.ex[0].ref},${c.amt},">="&${c.ex[1].ref})`]
   });
   const avg = sales({
     extra: [region], answer: 'Average sale in that region',
@@ -128,7 +128,7 @@
       { title: 'One condition, one answer', text: 'COUNTIF counts the rows that match. SUMIF adds them. AVERAGEIF averages them. Each takes a range and a condition.', example: '=COUNTIF(A6:A13,"North")' },
       { title: 'Many conditions', text: 'Add an S to the name and give it pairs of range and condition: COUNTIFS, SUMIFS, AVERAGEIFS. A row counts only if it passes every pair.', formula: '=COUNTIFS(A6:A13,B15,B6:B13,">="&B16)' },
       { title: 'Biggest and smallest of a group', text: 'MAXIFS and MINIFS give the largest or smallest value among the rows that pass the conditions. The values come first, then the pairs.', example: '=MAXIFS(B6:B13,A6:A13,B15)' },
-      { title: 'NOT and SWITCH', text: 'NOT flips true and false. SWITCH turns a value into another by a list of pairs, with a last answer for everything else.', example: '=SWITCH(A6,"N","North","S","South","Other")' }
+      { title: 'NOT and SWITCH', text: 'NOT flips true and false. SWITCH turns a value into another by a list of pairs, with a last answer for everything else. Amounts that may change, such as bonus rates, are better in a small table that you look up than typed into the formula.', example: '=SWITCH(A6,"N","North","S","South","Other")' }
     ],
     guided: [['How many big sales?', countBig], ['The average sale', avg], ['The biggest sale', biggest], ['Chase the unpaid', chase]],
     challenge: [['The smallest sale', smallest], ['Biggest, two conditions', bothBig], ['Average of the small sales', avgSmall], ['Full region names', codes], ['Bonus by level', grade]],
@@ -143,6 +143,18 @@
       ['The "S" versions take several pairs of range and condition. COUNTIFS, SUMIFS and AVERAGEIFS. A row counts only if it passes every pair.'],
       ['MAXIFS and MINIFS give the biggest and smallest of the rows that pass. The values come first, then the pairs.', ['B6']],
       ['To compare with a cell, glue the sign to it with &, like ">="&B16. NOT flips true and false, and SWITCH turns codes into words.']
+    ],
+    practice: {
+      cols: [['A', 80], ['B', 60], ['C', 80], ['D', 50], ['E', 30], ['F', 240]], rows: [1, 2, 3, 4, 5, 6, 7, 8],
+      cells: { A1: 'Region', B1: 'Sales', C1: 'Status', D1: 'Code', F1: 'Answer', A2: 'North', B2: 120, C2: 'Paid', D2: 'N', A3: 'South', B3: 80, C3: 'Overdue', D3: 'S', A4: 'North', B4: 200, C4: 'Paid', D4: 'W', A5: 'East', B5: 150, C5: 'Pending', D5: 'E', A7: 'Region', B7: 'North', A8: 'At least', B8: 100 }
+    },
+    build: [
+      ['F2', '=COUNTIFS(A2:A5,B7,B2:B5,">="&B8)', 2, 'COUNTIFS counts rows that pass every test. Each test is a range, then what it must match. The & glues >= to the number in B8. Type:'],
+      ['F3', '=AVERAGEIFS(B2:B5,A2:A5,B7)', 160, 'AVERAGEIFS: what to average comes first, then the tests. Type:'],
+      ['F4', '=MAXIFS(B2:B5,A2:A5,B7)', 200, 'MAXIFS is the biggest among the rows that pass. Type:'],
+      ['F5', '=MINIFS(B2:B5,A2:A5,B7)', 120, 'MINIFS is the smallest among them. Type:'],
+      ['F6', '=IF(NOT(C2="Paid"),"Chase","OK")', 'OK', 'NOT flips true and false, so this chases anything that is not paid. Type:'],
+      ['F7', '=SWITCH(D2,"N","North","S","South","Other")', 'North', 'SWITCH turns a code into a word: pairs of code and answer, then the answer for anything else. Type:']
     ],
     tips: [
       ['Tip: in a COUNTIFS the ranges must all be the same size. Mixed sizes give #VALUE!.'],

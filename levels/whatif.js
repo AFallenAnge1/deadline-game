@@ -105,6 +105,17 @@
       ['Change the price in B1 and the profit changes by itself. That is asking "what if".', ['B1', 'B6']],
       ['To compare guesses side by side, copy the same formula across a list of scenarios. Pin the inputs that stay the same with $.']
     ],
+    practice: {
+      cols: [['A', 90], ['B', 70], ['C', 30], ['D', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8],
+      cells: { A1: 'Plan', D1: 'Answer', A2: 'Price', B2: 12, A3: 'Cost each', B3: 7, A4: 'Units', B4: 400, A5: 'Fixed costs', B5: 1000, A7: 'Profit wanted', B7: 2000, A8: 'Growth', B8: 0.1 }
+    },
+    build: [
+      ['D2', '=(B2-B3)*B4-B5', 1000, 'Profit is what one item earns, times the units, minus the fixed costs. Every guess is in its own cell. Type:'],
+      ['D3', '=ROUNDUP(B5/(B2-B3),0)', 200, 'Break-even: how many to sell to cover the fixed costs, rounded up to whole items. Type:'],
+      ['D4', '=(B2-B3)/B2', 0.42, 'Margin is what one item earns divided by its price. 0.42 is 42 percent. Type:'],
+      ['D5', '=(B7+B5)/B4+B3', 14.5, 'Which price reaches the profit you want? Work backwards. Goal Seek finds the same number by trial. Type:'],
+      ['D6', '=B4*(1+B8)', 440, 'Units after growth: now, times one plus the growth rate. Type:']
+    ],
     tips: [
       ['Tip: never type a guess inside a formula. Point at the cell that holds it, so you can change it later.'],
       ['Tip: whole items cannot be split. ROUNDUP rounds up to the next whole number.'],

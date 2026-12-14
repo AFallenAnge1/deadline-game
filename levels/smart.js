@@ -21,20 +21,20 @@
 
   const withTax = using('LET', calc({
     inputs: [['Tax rate', random => random.pick([0.05, 0.08, 0.1]), 'inputPct']], list: orders, answer: 'Total with tax',
-    formula: c => `LET(t,SUM(${c.list.range}),t+t*${c.ref(0)})`,
+    formula: c => `LET(total,SUM(${c.list.range}),total+total*${c.ref(0)})`,
     tries: c => [{ [c.ref(0)]: 0.5 }, { [c.list.refs[0]]: 1000 }],
-    parts: c => [['LET', 'Gives part of a formula a name, so you can use it again.'], ['t', 'The name: t for total.'], [`SUM(${c.list.range})`, 'What t stands for.'], [`t+t*${c.ref(0)}`, 'The last part is the answer: the total plus tax on the total.']],
-    text: c => `Use LET: name the sum of the orders t, then show t plus tax at the rate in ${c.ref(0)}.`,
-    hints: c => ['LET(name, value, calculation using the name).', `=LET(t,SUM(${c.list.range}),t+t*${c.ref(0)})`]
+    parts: c => [['LET', 'Gives part of a formula a name, so you can use it again.'], ['total', 'The name. Pick one that says what it is.'], [`SUM(${c.list.range})`, 'What total stands for.'], [`total+total*${c.ref(0)}`, 'The last part is the answer: the total plus tax on the total.']],
+    text: c => `Use LET: name the sum of the orders total, then show total plus tax at the rate in ${c.ref(0)}.`,
+    hints: c => ['LET(name, value, calculation using the name).', `=LET(total,SUM(${c.list.range}),total+total*${c.ref(0)})`]
   }));
 
   const discount = using('LET', calc({
-    inputs: [['Discount over', random => random.int(6, 10) * 100, 'inputMoney']], list: orders, answer: 'Bill after discount',
-    formula: c => `LET(t,SUM(${c.list.range}),IF(t>${c.ref(0)},t*0.9,t))`,
-    tries: c => [{ [c.ref(0)]: 10 }, { [c.ref(0)]: 99999 }],
-    parts: c => [['LET', 'Name the total once.'], [`SUM(${c.list.range})`, 'What t stands for.'], [`IF(t>${c.ref(0)},t*0.9,t)`, 'Over the limit, take 10% off. Otherwise leave it.']],
-    text: c => `Use LET to name the order total t. If t is over ${c.ref(0)}, show 90% of it, otherwise show t.`,
-    hints: c => [`Inside LET: IF(t>${c.ref(0)},t*0.9,t).`, `=LET(t,SUM(${c.list.range}),IF(t>${c.ref(0)},t*0.9,t))`]
+    inputs: [['Discount over', random => random.int(6, 10) * 100, 'inputMoney'], ['Discount rate', random => random.pick([0.05, 0.1, 0.15]), 'inputPct']], list: orders, answer: 'Bill after discount',
+    formula: c => `LET(total,SUM(${c.list.range}),IF(total>${c.ref(0)},total*(1-${c.ref(1)}),total))`,
+    tries: c => [{ [c.ref(0)]: 10 }, { [c.ref(0)]: 99999 }, { [c.ref(0)]: 10, [c.ref(1)]: 0.5 }],
+    parts: c => [['LET', 'Name the total once.'], [`SUM(${c.list.range})`, 'What total stands for.'], [`IF(total>${c.ref(0)},total*(1-${c.ref(1)}),total)`, 'Over the limit, take the discount off. Otherwise leave it.']],
+    text: c => `Use LET to name the order total: total. If it is over ${c.ref(0)}, take off the discount rate in ${c.ref(1)}; otherwise show it as it is.`,
+    hints: c => [`Inside LET: IF(total>${c.ref(0)},total*(1-${c.ref(1)}),total).`, `=LET(total,SUM(${c.list.range}),IF(total>${c.ref(0)},total*(1-${c.ref(1)}),total))`]
   }));
 
   const CODES = ['INV', 'ORD', 'REF', 'JOB'];
@@ -81,11 +81,11 @@
 
   const wholeDays = word => using('NOW', calc({
     inputs: [['Deadline', random => todayNumber() + random.int(5, 90), 'inputDate']], answer: word, format: 'number',
-    formula: c => `INT(${c.ref(0)}-NOW())`,
+    formula: c => `(${c.ref(0)}-NOW())*24`,
     tries: c => [{ [c.ref(0)]: todayNumber() + 200 }],
-    parts: c => [['INT', 'Keeps only the whole days.'], [c.ref(0), 'The deadline.'], ['NOW()', 'The date and the time, right now.']],
-    text: c => `How many whole days are left from this very moment until ${c.ref(0)}? Use NOW() and INT.`,
-    hints: c => ['NOW() is today plus the time of day.', `=INT(${c.ref(0)}-NOW())`]
+    parts: c => [[c.ref(0), 'The deadline.'], ['NOW()', 'The date and the time, right now.'], ['*24', 'Dates count in days, so times 24 turns days into hours.']],
+    text: c => `How many hours are left from this very moment until ${c.ref(0)}? Use NOW().`,
+    hints: c => ['NOW() is today plus the time of day. A day is 24 hours.', `=(${c.ref(0)}-NOW())*24`]
   }));
 
   XQKit.level({
@@ -101,18 +101,18 @@
     },
     lesson: [
       { title: 'IFS', text: 'IFS takes pairs: a test, then its answer. The first true test wins. End with TRUE and an answer to catch everything else.', formula: '=IFS(B2>=80,"Gold",B2>=50,"Silver",TRUE,"Bronze")' },
-      { title: 'LET', text: 'LET names a part of a formula. Write a name, its value, and then the calculation that uses the name.', formula: '=LET(t,SUM(B2:B5),IF(t>500,t*0.9,t))' },
+      { title: 'LET', text: 'LET names a part of a formula. Write a name, its value, and then the calculation that uses the name.', formula: '=LET(total,SUM(B2:B5),IF(total>500,total*(1-D1),total))' },
       { title: 'CONCAT and TEXTJOIN', text: 'CONCAT glues pieces together. TEXTJOIN joins a whole list with a mark between the items, and can skip empty boxes.', formula: '=TEXTJOIN(", ",TRUE,A2:A9)' },
-      { title: 'COUNTBLANK and NOW', text: 'COUNTBLANK counts empty boxes. NOW() is the date and time. INT cuts a number down to whole days.', formula: '=COUNTBLANK(A2:A9)' }
+      { title: 'COUNTBLANK and NOW', text: 'COUNTBLANK counts empty boxes. NOW() is the date and time, so (deadline - NOW())*24 is the hours left. LET needs Microsoft 365 or Excel 2021 or newer.', formula: '=COUNTBLANK(A2:A9)' }
     ],
     guided: [
       ['Gold, silver or bronze', grade('Medal', 80, 50)], ['Total with tax', withTax], ['Build a code', code('Order code', '-')],
-      ['Everyone in one line', joined(', ')], ['How many gaps', missing], ['Days from right now', wholeDays('Whole days left')],
+      ['Everyone in one line', joined(', ')], ['How many gaps', missing], ['Hours from right now', wholeDays('Hours left')],
       ['Discount with a name', discount]
     ],
     challenge: [
       ['Member level', grade('Level', 70, 40)], ['The bill', discount], ['Ticket code', code('Ticket', '/')],
-      ['The guest list', joined(' & ')], ['Empty seats', missing], ['Countdown', wholeDays('Days to go')]
+      ['The guest list', joined(' & ')], ['Empty seats', missing], ['Countdown', wholeDays('Hours to go')]
     ],
     reactions: {
       win: 'Noor: "I can read every formula in one go. Even the new starter understands it."',
@@ -130,6 +130,18 @@
       ['CONCAT glues pieces together. TEXTJOIN does it for a whole list.', ['B3']],
       ['LET lets you name a part, such as a total, and use the name again. The lesson cards show each one.'],
       ['COUNTBLANK counts gaps, and NOW gives the date and time.']
+    ],
+    practice: {
+      cols: [['A', 80], ['B', 60], ['C', 60], ['D', 30], ['E', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      cells: { A1: 'Score', B1: 85, C1: 'Ava', E1: 'Answer', C3: 'Ben', A3: 'Orders', B3: 200, B4: 150, B5: 300, A7: 'Limit', B7: 500, A8: 'Discount', B8: 0.1, A12: 'Deadline', B12: 'in 3 days' }
+    },
+    build: [
+      ['E2', '=IFS(B1>=80,"Gold",B1>=50,"Silver",TRUE,"Bronze")', 'Gold', 'IFS takes test and answer pairs, highest first. TRUE catches everything else. Type:'],
+      ['E3', '=LET(total,SUM(B3:B5),IF(total>B7,total*(1-B8),total))', 585, 'LET names the sum once, total, then uses the name three times. Type:'],
+      ['E4', '=CONCAT("INV","-",B1)', 'INV-85', 'CONCAT glues the pieces in order. Type:'],
+      ['E5', '=TEXTJOIN(", ",TRUE,C1:C3)', 'Ava, Ben', 'TEXTJOIN joins a list and TRUE skips the empty box. Type:'],
+      ['E6', '=COUNTBLANK(C1:C3)', 1, 'COUNTBLANK counts the empty boxes. Type:'],
+      ['E7', '=(B12-NOW())*24', 60, 'B12 holds a date 3 days away. NOW is this moment, and times 24 turns days into hours. Your number will differ, and it shrinks as time passes. Type:']
     ],
     tips: [
       ['Tip: in IFS put the highest step first.', ['B2']],

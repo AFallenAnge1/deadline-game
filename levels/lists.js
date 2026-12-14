@@ -135,7 +135,7 @@
       { title: 'Three ways to count', text: 'COUNT counts numbers. COUNTA counts anything that is not empty. COUNTBLANK counts the empty boxes.', formula: '=COUNTA(B2:B9)' },
       { title: 'Tidy text', text: 'UPPER makes capitals. LEN counts characters.', formula: '=UPPER(A2)' },
       { title: 'Join text', text: 'CONCAT glues pieces in order. TEXTJOIN puts your mark between them and can skip empty boxes.', formula: '=TEXTJOIN(", ",TRUE,B2:B9)' },
-      { title: 'Whole lists', text: 'SORT, UNIQUE and SEQUENCE answer with a list. Write one formula and Excel fills the cells under it.', formula: '=SORT(B2:B9,1,-1)' },
+      { title: 'Whole lists', text: 'SORT, UNIQUE and SEQUENCE answer with a list. Write one formula and Excel fills the cells under it. These three need Microsoft 365 or Excel 2021 or newer.', formula: '=SORT(B2:B9,1,-1)' },
       { title: 'A random number', text: 'RANDBETWEEN picks a whole number between two others, and picks again every time Excel recalculates.', formula: '=RANDBETWEEN(1,100)' }
     ],
     guided: list,
@@ -155,6 +155,23 @@
       ['C3 uses COUNTA: two boxes have something in them.', ['C3']],
       ['C4 uses COUNTBLANK: one box is still empty.', ['C4']],
       ['UPPER, LEN, CONCAT and TEXTJOIN work on words. SORT, UNIQUE and SEQUENCE fill a whole list.']
+    ],
+    practice: {
+      cols: [['A', 70], ['B', 60], ['C', 70], ['D', 190], ['E', 80], ['F', 60]], rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+      cells: { A1: 'Name', B1: 'Reply', C1: 'Region', D1: 'Answer', E1: 'Text', F1: 'Score', A2: 'Ben', B2: 4, C2: 'North', E2: 'stapler', F2: 31, A3: 'Ava', C3: 'South', E3: 'ab-12x', F3: 52, A4: 'Carla', B4: 'away', C4: 'North', F4: 12, A5: 'Dev', B5: 9, C5: 'East' }
+    },
+    build: [
+      ['D2', '=COUNT(B2:B5)', 2, 'COUNT counts numbers only. Use it when words like "away" must not count. Type:'],
+      ['D3', '=COUNTA(B2:B5)', 3, 'COUNTA counts anything that is not empty: who answered at all. Type:'],
+      ['D4', '=COUNTBLANK(B2:B5)', 1, 'COUNTBLANK counts the gaps: who still has to answer. Type:'],
+      ['D5', '=UPPER(E3)', 'AB-12X', 'UPPER makes every letter a capital. Type:'],
+      ['D6', '=LEN(E2)', 7, 'LEN counts the characters. Handy when a label or a code has a fixed length. Type:'],
+      ['D7', '=CONCAT(A2,"-",B2)', 'Ben-4', 'CONCAT glues pieces in order. The dash goes in quote marks. Type:'],
+      ['D8', '=TEXTJOIN(", ",TRUE,A2:A5)', 'Ben, Ava, Carla, Dev', 'TEXTJOIN joins a whole range. First the mark, then TRUE to skip empty cells, then the range. Type:'],
+      ['D9', '=SORT(F2:F4,1,-1)', { D9: 52, D10: 31, D11: 12 }, 'SORT gives a sorted copy and leaves the list alone. 1 is the column, -1 is biggest first. Type:'],
+      ['D12', '=UNIQUE(C2:C5)', { D12: 'North', D13: 'South', D14: 'East' }, 'UNIQUE lists each value once. Type:'],
+      ['D15', '=SEQUENCE(3,1,100)', { D15: 100, D16: 101, D17: 102 }, 'SEQUENCE makes a run of numbers: 3 rows, 1 column, starting at 100. Type:'],
+      ['D18', '=RANDBETWEEN(1,100)', 42, 'RANDBETWEEN picks a random whole number. Yours will differ, and it changes when Excel recalculates. Type:']
     ],
     tips: [
       ['Tip: for a list formula, write it in the top cell only and leave the cells below empty.'],

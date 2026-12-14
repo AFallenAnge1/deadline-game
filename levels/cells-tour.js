@@ -30,7 +30,7 @@
 
       chapter('money', 'Task 2: money', list, [
         { say: 'These prices are just bare numbers. Drag from B2 to B4.', do: { drag: ['B2', 'B4'] }, then: { range: 'B2:B4' } },
-        { say: 'Click the currency button.', do: { click: 'tool:currency' }, then: { op: ['B2:B4', 'currency'] } },
+        { say: 'Click the dollar button. Excel calls this the Accounting format.', do: { click: 'tool:currency' }, then: { op: ['B2:B4', 'currency'] } },
         { say: 'Same numbers, and now nobody has to guess what they are. Now you try Task 2.', point: 'cell:B4', happy: true }
       ]),
 

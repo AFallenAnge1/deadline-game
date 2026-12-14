@@ -123,7 +123,7 @@
             ['B8'])
         },
         steps: [
-          { say: 'First tool: AVERAGE finds the typical number in a list. Click B8.', do: { click: 'cell:B8' }, then: { active: at('B8'), edit: at('B8') } },
+          { say: 'First tool: AVERAGE finds the mean of a list: the total shared out evenly. Click B8.', do: { click: 'cell:B8' }, then: { active: at('B8'), edit: at('B8') } },
           { say: 'It works like SUM, with a different word. Type:', point: 'cell:B8', do: { type: '=AVERAGE(' }, then: { formula: '=AVERAGE(' } },
           { say: 'Drag over the bills, from B3 down to B5.', do: { drag: ['B3', 'B5'] }, then: { formula: '=AVERAGE(B3:B5', range: 'B3:B5' } },
           { say: 'Second tool: to take away, use the minus sign. Money left is the budget, minus all the bills.', point: 'fbar', show: { edit: at('B8'), formula: '=B7-SUM(B3:B5)', range: 'B3:B5' } },

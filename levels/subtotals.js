@@ -39,7 +39,7 @@
     formula: c => `${c.ref(0)}-TODAY()`, need: c => [c.ref(0)],
     parts: c => [[c.ref(0), 'The deadline date.'], ['TODAY()', 'Today\'s date. It changes by itself every day, so this answer stays up to date.']],
     text: c => `How many days are left until the deadline in ${c.ref(0)}? Count from today, using TODAY(), not a date you typed.`,
-    hints: () => ['TODAY() gives today\'s date, with empty brackets.', 'Take it away from the deadline.', '=B2-TODAY()']
+    hints: c => ['TODAY() gives today\'s date, with empty brackets.', 'Take it away from the deadline.', `=${c.ref(0)}-TODAY()`]
   });
   const needsToday = build => ctx => { const t = build(ctx); t.targets.forEach(x => { x.uses = ['TODAY']; }); return t; };
 
@@ -80,6 +80,18 @@
       ['The first number picks the job. 109 adds, 103 counts, 101 averages, 104 finds the biggest, 105 the smallest.', ['B4']],
       ['TODAY() gives today\'s date, so a countdown is the deadline minus TODAY().', ['B5']],
       ['Look at the lesson cards for auditing, Scenario Manager, Consolidate and macros. They are not graded, but they are on the exam.']
+    ],
+    practice: {
+      cols: [['A', 90], ['B', 90], ['C', 30], ['D', 220]], rows: [1, 2, 3, 4, 5, 6, 7],
+      cells: { A1: 'Client', B1: 'Invoice', D1: 'Answer', A2: 'Acme', B2: 300, A3: 'Birch', B3: 450, A4: 'Cole', B4: 200, A6: 'Deadline', B6: 'in 30 days' }
+    },
+    build: [
+      ['D2', '=SUBTOTAL(109,B2:B4)', 950, '109 means add what is visible. If you filter the list, this total follows. Type:'],
+      ['D3', '=SUBTOTAL(103,B2:B4)', 3, '103 counts the visible cells that are not empty. Type:'],
+      ['D4', '=SUBTOTAL(101,B2:B4)', 316.67, '101 is the average. Type:'],
+      ['D5', '=SUBTOTAL(104,B2:B4)', 450, '104 is the biggest. Type:'],
+      ['D6', '=SUBTOTAL(105,B2:B4)', 200, '105 is the smallest. Type:'],
+      ['D7', '=B6-TODAY()', 30, 'B6 holds a date 30 days away. Take today from it, and the count stays right every day. Type:']
     ],
     tips: [
       ['Tip: SUBTOTAL inside a range also ignores other SUBTOTALs, so grand totals never double count.', ['B4']],

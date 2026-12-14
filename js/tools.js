@@ -12,7 +12,7 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   const BUTTONS = {
-    format: [['bold', 'B Bold'], ['fill', '🪣 Fill Color'], ['currency', '$ Currency'], ['percent', '% Percent'], ['date', '📅 Short Date'], ['border', '⊞ All Borders'], ['merge', '⇔ Merge & Center'], ['widen', '↔ AutoFit Width']],
+    format: [['bold', 'B Bold'], ['fill', '🪣 Fill Color'], ['currency', '$ Accounting'], ['percent', '% Percent'], ['date', '📅 Short Date'], ['border', '⊞ All Borders'], ['merge', '⇔ Merge & Center'], ['widen', '↔ AutoFit Width']],
     data: [['custom', '# Number Format…'], ['validate', '✔ Data Validation…'], ['dedupe', '⧉ Remove Duplicates'], ['group', '▤ Group Rows'], ['ungroup', '▭ Ungroup'], ['series', '⋯ Fill Series…']],
     review: [['comment', '💬 New Comment…'], ['unlock', '🔓 Unlock Cells'], ['lock', '🔒 Lock Cells'], ['protect', '🛡 Protect Sheet…'], ['unprotect', 'Unprotect Sheet'], ['structure', '📕 Protect Workbook'], ['calcmanual', '⏸ Manual Calculation'], ['calcauto', '▶ Automatic Calculation']],
     page: [['freeze', '❄ Freeze Top Row'], ['landscape', '▭ Landscape'], ['fitpage', '⇥ Width: 1 page'], ['printarea', '⬚ Set Print Area'], ['printtitles', '⤒ Print Titles: row 1'], ['header', '▔ Header…'], ['pagenum', '# Footer: Page Number']],

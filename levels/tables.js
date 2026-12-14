@@ -28,7 +28,7 @@
 
   const twoLevels = guided => ({ top }) => job(top, { kind: 'sort', keys: [{ key: 'region' }, { key: 'amount', desc: true }] }, [['E1', 'sortDesc'], ['B1', 'sortAsc']],
     'Sort by Region from A to Z, and inside each region by Amount, largest first.',
-    ['Sort twice, and do the less important one first.', 'First Amount largest to smallest, then Region A to Z. (Or Data > Sort > Add Level.)'],
+    ['In real Excel: Data > Sort, choose Region A to Z, then Add Level and choose Amount, largest to smallest.', 'The buttons here have no Add Level: sort Amount first, then Region. The last sort wins.'],
     guided ? ['Click the little arrow on the Amount heading and pick Sort Largest to Smallest.', 'Now click the arrow on the Region heading and pick Sort A to Z.'] : undefined);
 
   const filter = (column, letter, header, list, guided) => ({ top, random }) => {
@@ -70,6 +70,7 @@
       { title: 'A tidy list', text: 'One row of headings, one record per row, no blank rows. Excel can then treat it as one thing.' },
       { title: 'Make it a Table', text: 'Click one cell in the list and press Ctrl+T. You get colored rows and an arrow on every heading.', formula: 'Ctrl + T' },
       { title: 'Sort', text: 'Use a heading\'s arrow. Excel moves whole rows together. Never select one column by itself and sort it.' },
+      { title: 'Sort by two columns', text: 'Data > Sort opens a box. Choose the most important column first, press Add Level, then choose the next one. This is the way to do it at work and in the exam.', formula: 'Data > Sort > Add Level' },
       { title: 'Filter and total', text: 'A filter hides rows without deleting them. A Total Row adds up only what you can see.' }
     ],
 

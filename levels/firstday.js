@@ -60,7 +60,7 @@
     lesson: [
       { title: 'Every box has a name', text: 'A spreadsheet is a grid of boxes called cells. A cell\'s name is its column letter, then its row number: B5. Type into a cell and press Enter to keep it.' },
       { title: 'Formulas start with =', text: 'The equals sign tells Excel to work something out. Click cells to use their numbers, so the answer updates when they change.', formula: '+ add     - take away     * times     / divide', example: '=B8+B9' },
-      { title: 'Let Excel do the long ones', text: 'SUM adds a whole list. AVERAGE finds the typical number. B13:B17 means "from B13 to B17".', formula: '=SUM(B13:B17)        =AVERAGE(B13:B17)' },
+      { title: 'Let Excel do the long ones', text: 'SUM adds a whole list. AVERAGE gives the mean: the total divided by how many there are. (MEDIAN gives the middle one.) B13:B17 means "from B13 to B17".', formula: '=SUM(B13:B17)        =AVERAGE(B13:B17)' },
       { title: 'Write once, copy down', text: 'Drag the tiny square in a cell\'s corner to copy its formula. The cell names move with it, one row at a time.', example: '=B22*C22   becomes   =B23*C23' }
     ],
 

@@ -92,7 +92,7 @@
       { title: 'Charts in a cell', text: 'Sparklines draw a tiny trend inside one cell, one for each row.', formula: 'Insert > Sparklines' },
       { title: 'Your window', text: 'Split and Zoom change how you see the sheet. F5 jumps to any cell.' },
       { title: 'Bring data in', text: 'Data > From Text/CSV reads a text file into a sheet, so nothing is retyped.' },
-      { title: 'Check what you send', text: 'Inspect Document finds comments, names and other hidden things before anyone else does.', formula: 'File > Info > Check for Issues' }
+      { title: 'Check what you send', text: 'Inspect Document finds comments, names and other hidden things before anyone else does. What it removes may not come back, so save a copy first.', formula: 'File > Info > Check for Issues' }
     ],
 
     data: {

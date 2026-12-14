@@ -16,7 +16,7 @@ window.XQ_TRACKS = [
     id: 'mos',
     name: 'MOS certification',
     tagline: 'Practice for the Microsoft Office Specialist Excel exams.',
-    finish: 'Goal: MO-210, then MO-211. Some exam skills are still being added, so take an official practice test before you book.',
+    finish: 'Goal: MO-210, then MO-211. You need Microsoft 365 or Excel 2021 or newer. Some exam skills are still being added, so take an official practice test before you book.',
     icon: 'exam',
     sections: [
       { name: 'Associate · MO-210', stops: ['firstday', 'workbooks', 'cells', 'layout', 'moving', 'printing', 'names', 'references', 'functions', 'ifs', 'text', 'lists', 'tables', 'tables2', 'charts', 'charts2', 'inspect', 'finishing', 'mock210'] },

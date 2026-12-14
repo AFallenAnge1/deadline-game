@@ -93,12 +93,26 @@
   function tour(id, o) {
     const at = ref => 'Warm-up!' + ref;
     const steps = list => list.map(([say, glow], i) => ({ say, happy: i === list.length - 1, show: { glow: (glow || []).map(at) } }));
+    // o.build = [[cell, formula, result or { cell: value }, what Pip says]], typed one by one on the o.practice sheet.
+    const build = !o.build ? [] : [{
+      id: 'build', title: 'Build each one', sheet: 'Warm-up',
+      sheets: { 'Warm-up': { ...o.practice, yellow: o.build.map(b => b[0]) } },
+      steps: o.build.flatMap(([cell, formula, result, say]) => {
+        const values = typeof result === 'object' ? result : { [cell]: result };
+        return [
+          { say: `Click ${cell}.`, do: { click: 'cell:' + cell }, then: { active: at(cell), edit: at(cell) } },
+          { say, point: 'cell:' + cell, do: { type: formula }, then: { formula } },
+          { say: 'Press [[Enter]].', point: 'fbar', do: { key: 'Enter' }, then: { edit: null, formula: '', values: Object.fromEntries(Object.entries(values).map(([r, v]) => [at(r), v])) } }
+        ];
+      })
+    }];
     window.XQ_TOURS = window.XQ_TOURS || {};
     window.XQ_TOURS[id] = {
       tabs: ['Warm-up'],
       sheets: { 'Warm-up': { cols: o.cols, rows: o.rows, cells: o.cells, yellow: o.yellow || [] } },
       chapters: [
         { id: 'basics', title: o.title || 'How it works', sheet: 'Warm-up', steps: steps(o.say) },
+        ...build,
         {
           id: 'file', title: 'Using your real file', sheet: 'Warm-up',
           steps: [

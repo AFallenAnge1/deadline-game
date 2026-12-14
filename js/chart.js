@@ -15,7 +15,7 @@
   const ADVANCED = [['waterfall', 'Waterfall'], ['histogram', 'Histogram'], ['box', 'Box & Whisker'], ['funnel', 'Funnel'], ['treemap', 'Treemap'], ['sunburst', 'Sunburst'], ['combo', 'Combo']];
   const isAdvanced = type => ADVANCED.some(t => t[0] === type);
   const bar = more => `<div class="xl-cfbar"><span>Insert chart</span>${TYPES.concat(more ? ADVANCED : []).map(([id, name]) =>
-    `<button type="button" data-t="chart:${id}">${name}</button>`).join('')}<button type="button" data-t="labels">Data Labels</button></div>`;
+    `<button type="button" data-t="chart:${id}">${name}</button>`).join('')}<button type="button" data-t="labels">Data Labels</button>${more ? '<button type="button" data-t="secondary">Secondary Axis</button>' : ''}</div>`;
 
   const sum = list => list.reduce((a, b) => a + b, 0);
   // Quartiles the way Excel's exclusive method finds them.
@@ -112,7 +112,9 @@
       return out;
     }
     if (type === 'combo') {
-      const second = chart.numbers2 || [], top = Math.max(1, ...numbers), top2 = Math.max(1, ...second);
+      const second = chart.numbers2 || [];
+      // Without a secondary axis the line shares the columns' scale.
+      const top = Math.max(1, ...numbers, ...(chart.secondary ? [] : second)), top2 = chart.secondary ? Math.max(1, ...second) : top;
       const at = second.map((v, i) => `${i * step + step / 2},${125 - v / top2 * 115}`);
       return numbers.map((v, i) => rect(i * step + step * 0.2, 125 - v / top * 115, step * 0.6, v / top * 115, 0) + text(i * step + step / 2, 140, names[i])).join('')
         + (at.length ? `<polyline points="${at.join(' ')}" fill="none" stroke="${COLOURS[1]}" stroke-width="3" />` : '')
@@ -297,6 +299,9 @@
       } else if (hit.dataset.t === 'labels') {
         if (!me.chart) return coach.wrong('<div>Insert the chart first, then switch on its data labels.</div>', true);
         change({ ...me.chart, dataLabels: !me.chart.dataLabels });
+      } else if (hit.dataset.t === 'secondary') {
+        if (!me.chart || me.chart.type !== 'combo') return coach.wrong('<div>Insert the combo chart first, then move its line to the secondary axis.</div>', true);
+        change({ ...me.chart, secondary: !me.chart.secondary });
       } else if (hit.dataset.t === 'title') {
         me.editing = true;
         draw();
@@ -352,7 +357,7 @@
     const cells = {};
     for (const [ref, c] of Object.entries(known)) if (c.v !== undefined) cells[ref] = { v: c.v, s: c.s };
     const data = read(cells, sheet, from, to);
-    const right = { type: want.type, kinds: want.kinds, names: data.names, numbers: data.numbers, numbers2: data.numbers2, title: want.title || 'Sales by Region', dataLabels: !!want.dataLabels };
+    const right = { type: want.type, kinds: want.kinds, secondary: want.secondary, names: data.names, numbers: data.numbers, numbers2: data.numbers2, title: want.title || 'Sales by Region', dataLabels: !!want.dataLabels };
     const found = closest(book, mission, want);
     // Only the title missing: keep their chart and finish it. Otherwise start again.
     const nearly = !!found && found.wrong.every(w => w.kind === 'title' || w.kind === 'labels');
@@ -366,6 +371,7 @@
       say(`Select the names AND the numbers: hold the mouse on ${from} and drag to ${to}.`, `cell:${from}`, { range: `${from}:${to}` });
       say(WHERE[want.type] ? `In real Excel it is under ${WHERE[want.type]}. Here, press ${ADVANCED.find(t => t[0] === want.type)[1]}.` : `Now pick ${TYPES.find(t => t[0] === want.type)[1]} on the Insert tab.`, `chart:${want.type}`, { range: `${from}:${to}` });
     }
+    if (want.secondary) say('Press Secondary Axis, so the line gets a scale of its own. In Excel, pick the combo with Secondary Axis in its name.', 'secondary', { range: `${from}:${to}`, chart: { ...right, secondary: false, title: '', dataLabels: false } });
     say('Click on the words Chart Title and type what the chart shows.', 'title', { range: `${from}:${to}`, chart: { ...right, title: '', dataLabels: false } });
     if (want.dataLabels) say('Press Data Labels, so each number shows on the chart.', 'labels', { range: `${from}:${to}`, chart: { ...right, dataLabels: false } });
     say('A picture anyone can read from across the room. Now close this and make yours.', 'title', { range: `${from}:${to}`, chart: right, happy: true });
