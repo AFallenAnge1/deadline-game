@@ -428,3 +428,52 @@ body.map .hud small { display: inline; margin-right: 6px; }
 .xl-form { flex-wrap: wrap; }
 .xl-in { font: inherit; padding: 2px 6px; border: 1px solid #c8c6c4; border-radius: 4px; background: #fff; }
 .xl-grid td.grouped { box-shadow: inset 5px 0 0 #166534; }
+
+/* Daily review */
+.review-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border: 2px solid var(--ink); }
+.review-card strong { display: block; font: 700 20px var(--display); }
+.review .try-demo { display: none; }
+.review-card .row { margin: 0; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.levels .card { text-align: center; }
+.levels strong { display: block; font: 700 34px var(--display); }
+.levels .level-2 { border-color: var(--green); background: var(--green-soft); }
+.skill-line { margin: 0 0 8px; font-size: 14px; color: var(--green); font-weight: 700; }
+.xl-grid td.frozen { border-bottom: 2px solid #107c41; }
+.xl-grid td.printed { border-style: dashed; border-color: #555; }
+.xl-grid td.wrapped { white-space: normal; }
+.xl-grid td.wrapped span { white-space: pre-wrap; }
+.xl-grid td.wrapped span { display: block; overflow: visible; }
+.xl-grid td.indented { padding-left: 18px; }
+.xl-grid td.angled { writing-mode: vertical-rl; transform: rotate(180deg); height: 72px; }
+.xl-grid td.style-good { background: #c6efce; color: #006100; }
+.xl-grid td.style-bad { background: #ffc7ce; color: #9c0006; }
+.xl-grid td.tall { height: 38px; }
+.xl-grid td.head.filled { background: #166534; color: #fff; }
+.xl-grid td.angled.tall { height: 72px; }
+/* names, tables part two and charts part two */
+.xl-grid td.linked span { color: #0563c1; text-decoration: underline; }
+.xl-grid td.nogrid { border-color: transparent; }
+.xl-grid td.head.tone-green { background: #548235; }
+.xl-grid td.head.tone-orange { background: #c55a11; }
+.xl-grid td.head.tone-dark { background: #262626; }
+.xl-grid td.head.tone-light { background: #fff; color: #1f3864; border-bottom: 2px solid #4472c4; }
+.mini-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; background: #fff; align-items: flex-end; }
+.mini { margin: 0; padding: 8px 12px; border: 1px solid #c8c6c4; background: #fff; font-size: 11px; color: #333; }
+.mini.alt-style { background: #262626; color: #fff; border-color: #262626; }
+.mini figcaption { font-weight: 700; text-align: center; margin-bottom: 14px; }
+.mini-plot { display: flex; gap: 12px; align-items: flex-end; }
+.mini-group { text-align: center; }
+.mini-bars { display: flex; gap: 2px; align-items: flex-end; height: 72px; }
+.mini-bars span { width: 16px; position: relative; }
+.mini-bars i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 9px; }
+.mini-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.mini-legend b { display: inline-block; width: 8px; height: 8px; margin-right: 3px; }
+.mini-alt { display: block; margin-top: 4px; opacity: .75; }
+.mini-tab { margin: 0; font-weight: 700; color: #107c41; }
+.mini-table { border-collapse: collapse; margin: 6px auto 0; font-size: 9px; }
+.mini-table th, .mini-table td { border: 1px solid #999; padding: 1px 4px; }
+
+/* Pretend conditional formats. */
+.xl-grid td.has-scale { background: #b7e1c4; }
+.xl-grid td.has-bar { background: linear-gradient(90deg, #8ab4f8 65%, transparent 65%); }

@@ -26,9 +26,10 @@
 
   // The four things to do in a mission, and which are done.
   function checklist(level, p) {
-    const demos = level.guided.tasks.map(t => t.demo).filter(Boolean);
+    // The basics chapter counts too: many missions have no task demos, only the walkthrough.
+    const chapters = ['basics', ...level.guided.tasks.map(t => t.demo).filter(Boolean)];
     return [
-      { step: 'learn', name: 'Watch Pip', done: demos.every(d => (p.learned || {})[d]) },
+      { step: 'learn', name: 'Watch Pip', done: chapters.every(c => (p.learned || {})[c]) },
       { step: 'practice', name: 'Try it', done: level.guided.tasks.every(t => (p.tried || {})[t.id]) },
       { step: 'guided', name: 'Warm-up in Excel', done: p.guidedDone },
       { step: 'challenge', name: 'Timed challenge', done: p.stars > 0 }
@@ -102,7 +103,16 @@
       <div class="brief" aria-live="polite"></div>`;
   }
 
-  function briefing(mission, p) {
+  // "Skills: 1 Retained · 2 Proficient · 1 Learned · 2 not started"
+  function skillLine({ counts, total, names }) {
+    const started = counts[0] + counts[1] + counts[2];
+    if (!started) return '';
+    const parts = [2, 1, 0].filter(i => counts[i]).map(i => `${counts[i]} ${names[i]}`);
+    if (total > started) parts.push(`${total - started} not started`);
+    return `<p class="skill-line">Skills: ${parts.join(' · ')}</p>`;
+  }
+
+  function briefing(mission, p, skills) {
     const tags = mission.exams.map(e => `<span class="tag">${esc(e)}</span>`).join('');
     if (!mission.level) {
       return `<div class="file locked">
@@ -120,6 +130,7 @@
         <h2>${esc(level.title)}</h2>
         <p class="from"><strong>${esc(level.story.from)}:</strong> “${esc(level.story.messages[0])}”</p>
         <p>${tags}${p.best ? `<small>Best score ${p.best}</small>` : ''}</p>
+        ${skills ? skillLine(skills) : ''}
         <div class="go-row"><div class="checks">${checklist(level, p).map(c =>
           `<button class="check${c.done ? ' done' : ''}" data-go="${c.step}"><span>${c.done ? '✓' : ''}</span>${esc(c.name)}</button>`).join('')}</div>
         <button class="primary go" data-level="${level.id}" data-go="${main.step}">${main.label}</button></div>
@@ -145,7 +156,7 @@
       at = i;
       stops.forEach((s, n) => { s.classList.toggle('on', n === i); s.setAttribute('aria-pressed', String(n === i)); });
       const mission = all[i];
-      brief.innerHTML = briefing(mission, mission.level && options.progressOf(mission.level));
+      brief.innerHTML = briefing(mission, mission.level && options.progressOf(mission.level), mission.level && options.skillsOf(mission.level));
       brief.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => options.onPlay(mission.level, b.dataset.go)));
       place();
       pip.classList.add('walking');

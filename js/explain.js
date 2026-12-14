@@ -98,7 +98,7 @@
         cols: widths.map((w, i) => [F.numToCol(i + 1), Math.round(w * 7) + 8]),
         rows: Array.from({ length: used }, (_, i) => i + 1),
         cells: Object.fromEntries(Object.keys(book.sheets[name]).map(ref => [ref, shown(name, ref)])),
-        yellow: name === task ? mission.tasks.flatMap(t => t.targets).filter(x => !x.rule && !x.pivot && !x.chart && !x.look && !x.list).map(x => x.cell) : []
+        yellow: name === task ? mission.tasks.flatMap(t => t.targets).filter(x => !x.rule && !x.pivot && !x.chart && !x.look && !x.list && !x.page && !x.layout && !x.names && !x.tables2 && !x.charts2 && !x.inspect).map(x => x.cell) : []
       };
     }
 
@@ -280,7 +280,7 @@
     return null;
   }
 
-  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, data: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
+  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, page: window.XQTools, layout: window.XQTools, names: window.XQTools, tables2: window.XQTools, charts2: window.XQTools, inspect: window.XQTools, moving: window.XQTools, finishing: window.XQTools, data: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
 
   /* open({ mission, book, task, columns }) shows the lesson over the current screen. */
   function open({ mission, book, task, columns }) {

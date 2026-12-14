@@ -266,6 +266,7 @@
       }
       // A missing title is the next step, not a mistake.
       const gentle = wrong[0].kind === 'title' || wrong[0].kind === 'labels';
+      if (!quiet && !gentle && options.onMiss) options.onMiss();
       coach.wrong(`<div>${esc(wrong[0].text)}</div>`, quiet || gentle, () => XQExplain.open({ mission, book, task, columns: options.columns }));
     }
 
@@ -337,7 +338,7 @@
     });
     draw();
     // Long task sheets: start at this task's numbers.
-    grid.scrollTop = Math.max(0, (F.parseCell(task.targets[0].chart.labels.split(':')[0]).row - 4) * 24);
+    grid.scrollTop = Math.max(0, (F.parseCell((task.targets[0].chart.labels || task.targets[0].chart.values).split(':')[0]).row - 4) * 24);
     judge(true);
   }
 

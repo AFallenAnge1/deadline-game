@@ -42,7 +42,8 @@
         refs: o.need ? o.need(r, ctx) : [...(o.reads || []).map(c => c + r), ...inputs.map(x => x.ref)],
         lock: o.lockInputs === false ? [] : inputs.map(x => x.ref),
         parts: o.parts(r, ctx),
-        tries: o.tries ? o.tries(r, ctx) : []
+        tries: o.tries ? o.tries(r, ctx) : [],
+        ...(o.extra ? o.extra(ctx) : {})
       };
     });
     const where = data.length > 1 ? ` Write one formula in ${ans}${first} and copy it down to ${ans}${last}.` : ` Write the formula in ${ans}${first}.`;
@@ -80,7 +81,8 @@
         refs: o.need ? o.need(ctx) : [...inputs.map(i => i.ref), ...(list ? list.refs : [])],
         lock: [],
         parts: o.parts(ctx),
-        tries: o.tries ? o.tries(ctx) : []
+        tries: o.tries ? o.tries(ctx) : [],
+        ...(o.extra ? o.extra(ctx) : {})
       }],
       text: o.text(ctx), hints: o.hints(ctx), steps: o.steps && o.steps(ctx)
     };

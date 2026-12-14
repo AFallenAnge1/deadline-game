@@ -170,7 +170,7 @@
       // Like Excel, MIN and MAX of a list with no numbers answer 0.
       if (node.name === 'MIN') { const n = numbers(); return n.length ? Math.min(...n) : 0; }
       if (node.name === 'MAX') { const n = numbers(); return n.length ? Math.max(...n) : 0; }
-      if (node.name === 'COUNTA') return node.args.flatMap(a => { const v = evaluate(a, env); return v && v.values ? v.values : [v]; }).filter(v => v !== null && v !== undefined).length;
+      if (node.name === 'COUNTA') return node.args.flatMap(a => { const v = evaluate(a, env); return v && v.values ? v.values : [v]; }).filter(v => v !== null && v !== undefined && v !== '').length;
       if (node.name === 'COUNT') return numbers().length;
       if (node.name === 'PRODUCT') return numbers().reduce((a, b) => a * b, 1);
 
@@ -403,6 +403,12 @@
       if (node.name === 'UNIQUE') {
         const from = whole(0), seen = new Set();
         return arr(rowsOf(from).filter(r => { const k = JSON.stringify(r.map(low)); return !seen.has(k) && seen.add(k); }).flat(), widthOf(from));
+      }
+      if (node.name === 'RANDBETWEEN') {
+        const min = number(arg(0)), max = number(arg(1));
+        if (min > max) fail('#NUM!');
+        const x = Math.sin(env.at.row * 78.233 + env.at.col * 12.9898) * 43758.5453;
+        return Math.floor(min + (x - Math.floor(x)) * (max - min + 1));
       }
       if (node.name === 'SEQUENCE' || node.name === 'RANDARRAY') {
         const rows = given(0) ? Math.floor(number(arg(0))) : 1, cols = given(1) ? Math.floor(number(arg(1))) : 1;
@@ -774,6 +780,7 @@
         .map(s => ({ text: s.text, cells: s.cells.filter(c => content(c) !== '') }))
         .filter(s => s.cells.length);
       sound(wrong.length ? 'wrong' : 'good');
+      if (wrong.length && !quiet && options.onMiss) options.onMiss();
       if (!wrong.length) {
         const typedOnly = task.targets.every(t => t.kind === 'type' || t.kind === 'text');
         return tell(typedOnly ? `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Keep going: the other yellow boxes are still empty.` : `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Now copy it into the other yellow cells.`, true);

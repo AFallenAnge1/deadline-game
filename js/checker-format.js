@@ -140,7 +140,77 @@
     return { tasks: mission.tasks.map(task => result(task, listProblem(book, mission, task.targets[0].list), mission.dataSheet + ' sheet')) };
   }
 
+  /* ---------- page setup and printing ---------- */
+  // page target = { cell, page: { prop: 'freeze'|'landscape'|'fit'|'area'|'titles'|'header'|'pagenum', value? }, fix: [ops] }
+  // book.page[sheet] = { frozenRows, landscape, fit, area, titles, header, footer }
+  const words = text => String(text || '').replace(/&"[^"]*"|&K[0-9A-Fa-f]{6}|&\d+|&[A-Za-z]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  function pageProblem(page, sheet, want) {
+    if (want.prop === 'freeze') return page.frozenRows === 1 ? null : `The top row of ${sheet} is not frozen: View > Freeze Panes > Freeze Top Row.`;
+    if (want.prop === 'landscape') return page.landscape ? null : `${sheet} still prints upright: Page Layout > Orientation > Landscape.`;
+    if (want.prop === 'fit') return page.fit ? null : `${sheet} is not set to print one page wide: Page Layout > Width: 1 page.`;
+    if (want.prop === 'area') {
+      if (!page.area) return `${sheet} has no print area yet: select ${want.value}, then Page Layout > Print Area > Set Print Area.`;
+      return page.area === want.value ? null : `The print area is ${page.area}. It should be exactly ${want.value}.`;
+    }
+    if (want.prop === 'titles') return page.titles === '1:1' ? null : `Row 1 of ${sheet} does not repeat on each page: Page Layout > Print Titles > Rows to repeat at top.`;
+    if (want.prop === 'header') return words(page.header).includes(want.value.toLowerCase()) ? null : `The header of ${sheet} does not say "${want.value}": Insert > Header & Footer. Type it in the header, not in a cell.`;
+    return /&P/i.test(page.footer || '') ? null : `The footer of ${sheet} has no page number: Insert > Header & Footer > Go to Footer > Page Number.`;
+  }
+
+  function checkPage(book, mission) {
+    if (!book.sheets[mission.dataSheet]) return { fatal: `The ${mission.dataSheet} sheet is missing. Download a fresh workbook and try again.` };
+    const page = (book.page && book.page[mission.dataSheet]) || {};
+    return { tasks: mission.tasks.map(task => result(task, pageProblem(page, mission.dataSheet, task.targets[0].page), mission.dataSheet + ' sheet')) };
+  }
+
+  /* ---------- rows, columns and layout ---------- */
+  // layout target = { cell, layout: { prop }, fix: [ops] }. Cells are found by their heading, because rows and columns move.
+  function layoutProblem(book, mission, want) {
+    const sheet = mission.dataSheet;
+    const cells = book.sheets[sheet] || {};
+    const styles = (book.styles && book.styles[sheet]) || {};
+    const at = {};
+    let head = 0;
+    for (const [ref, c] of Object.entries(cells)) {
+      if (c.v !== mission.columns[0].header) continue;
+      const p = F.parseCell(ref);
+      if (!head || p.row < head) head = p.row;
+    }
+    if (!head) return `The headings on ${sheet} are missing. Press Ctrl+Z, or download a fresh workbook.`;
+    for (const [ref, c] of Object.entries(cells)) {
+      const p = F.parseCell(ref);
+      if (p.row === head && c.v !== undefined && c.v !== '') at[c.v] = p.col;
+    }
+    const under = name => mission.rows.map((_, i) => F.numToCol(at[name]) + (head + 1 + i));
+    const gone = name => at[name] === undefined ? `The ${name} column is missing from ${sheet}. Press Ctrl+Z.` : null;
+    const style = ref => styles[ref] || {};
+    const every = (name, test, message) => gone(name) || (under(name).every(test) ? null : message);
+
+    if (want.prop === 'insertrow') return head === 2 ? null : head < 2 ? 'There is no empty row above the headings yet: right-click row number 1 > Insert.' : 'There should be exactly one empty row above the headings. Delete the extra ones.';
+    if (want.prop === 'delcol') return at['Old code'] === undefined ? null : 'The Old code column is still there: right-click its column letter > Delete.';
+    if (want.prop === 'inscol') {
+      const col = F.numToCol(at.Item + 1);
+      const empty = [head, ...mission.rows.map((_, i) => head + 1 + i)].every(r => { const c = cells[col + r]; return !c || c.v === undefined || c.v === ''; });
+      return empty && Object.values(at).some(n => n > at.Item + 1) ? null : 'There is no empty column just to the right of Item: right-click the letter after Item > Insert.';
+    }
+    if (want.prop === 'rowheight') return ((book.heights && book.heights[sheet]) || {})[head] >= 29.5 ? null : 'The heading row is not 30 high: right-click its row number > Row Height.';
+    if (want.prop === 'wrap') return every('Notes', r => style(r).wrap, 'The notes are not all wrapped: select every note, then Home > Wrap Text.');
+    if (want.prop === 'indent') return every('Item', r => style(r).indent >= 1, 'The item names are not all indented: select them, then Home > Increase Indent.');
+    if (want.prop === 'angle') return Object.values(at).every(n => style(F.numToCol(n) + head).angle) ? null : 'Not every heading is angled: select them all, then Home > Orientation > Angle Counterclockwise.';
+    if (want.prop === 'style') return every('In stock', r => style(r).styleName === 'Good', 'The In stock cells do not use the Good style: Home > Cell Styles > Good.');
+    if (want.prop === 'clear') return every('Units', r => !style(r).bold && !style(r).fill && typeof (cells[r] || {}).v === 'number', 'The Units numbers should have no colour or bold, and still be numbers: Home > Clear > Clear Formats.');
+    return gone('Total') || (under('Total').every((r, i) => { const c = cells[r] || {}; return c.f === undefined && Math.abs(c.v - mission.rows[i].total) < 0.005; }) ? null : 'The Total cells still need to be plain numbers: copy them, then Paste > Values on the same cells.');
+  }
+
+  function checkLayout(book, mission) {
+    if (!book.sheets[mission.dataSheet]) return { fatal: `The ${mission.dataSheet} sheet is missing. Download a fresh workbook and try again.` };
+    return { tasks: mission.tasks.map(task => result(task, layoutProblem(book, mission, task.targets[0].layout), mission.dataSheet + ' sheet')) };
+  }
+
   window.XQCheckers = window.XQCheckers || {};
+  window.XQCheckers.page = { check: checkPage };
+  window.XQCheckers.layout = { check: checkLayout };
   window.XQCheckers.format = { check: checkFormat, formatKind };
   window.XQCheckers.list = { check: checkList, compare };
 })();

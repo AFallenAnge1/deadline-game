@@ -15,11 +15,11 @@ window.XQ_TRACKS = [
   {
     id: 'mos',
     name: 'MOS certification',
-    tagline: 'Study guide for the Microsoft Office Specialist Excel exams.',
-    finish: 'Finish line: ready to sit MO-210, then MO-211.',
+    tagline: 'Practice for the Microsoft Office Specialist Excel exams.',
+    finish: 'Goal: MO-210, then MO-211. Some exam skills are still being added, so take an official practice test before you book.',
     icon: 'exam',
     sections: [
-      { name: 'Associate · MO-210', stops: ['firstday', 'workbooks', 'cells', 'references', 'functions', 'tables', 'charts', 'mock210'] },
+      { name: 'Associate · MO-210', stops: ['firstday', 'workbooks', 'cells', 'layout', 'moving', 'printing', 'names', 'references', 'functions', 'ifs', 'text', 'lists', 'tables', 'tables2', 'charts', 'charts2', 'inspect', 'finishing', 'mock210'] },
       { name: 'Expert · MO-211', stops: ['condformat', 'sumifs', 'logic2', 'xlookup', 'lookups', 'dates', 'datatools', 'datafeatures', 'subtotals', 'smart', 'arrays', 'wbsafety', 'whatif', 'pivot', 'pivotplus', 'advcharts', 'chartplus', 'mock211'] }
     ]
   },

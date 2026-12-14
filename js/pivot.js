@@ -248,6 +248,7 @@
       }
       // Say nothing harsh while the PivotTable is still being filled in.
       const building = !me.config.values;
+      if (!quiet && !building && options.onMiss) options.onMiss();
       coach.wrong(`<div>${esc(wrong[0].text)}</div>`, quiet || building, building ? null : () => XQExplain.open({
         mission, task, columns: options.columns,
         book: { ...fullBook(mission), pivots: [describe(me.config)] }

@@ -23,6 +23,8 @@
     const stored = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (stored && stored.levels) save = stored;
   } catch (e) { canSave = false; }
+  // Skills finished before the daily review existed are ready for it straight away.
+  if (!save.review) XQReview.note(save, XQReview.today(), 0);
   function persist() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { canSave = false; }
   }
@@ -56,22 +58,29 @@
   /* ---------- choosing screens ---------- */
   const mapData = () => ({
     levels: XQ_LEVELS, roadmap: XQ_ROADMAP, progressOf: progress,
+    skillsOf: level => XQReview.summary(save, level),
     warning: canSave ? '' : '<p class="warn">This browser is blocking storage, so progress will not be saved.</p>'
   });
   const finePrint = `<p class="fine">Exam labels follow the skills outlines published for MO-210 and MO-211. These are original practice tasks, not exam questions, and this game is not affiliated with Microsoft. <button class="link" id="reset">Erase my progress</button></p>`;
   function wireReset(again) {
     on('#reset', 'click', () => {
       if (!confirm('Erase all points, stars and streaks saved in this browser?')) return;
-      save = { streak: 0, bestStreak: 0, levels: {} };
+      save = { streak: 0, bestStreak: 0, levels: {}, review: {} };
       persist();
       again();
     });
   }
 
+  const wireReview = () => {
+    on('#review-start', 'click', () => XQReview.start({ save, persist, show, home }));
+    on('#skills-open', 'click', () => XQReview.skills({ save, show, home }));
+  };
+
   function home() {
-    show(XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS }) + finePrint);
+    show(XQReview.card(save) + XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS }) + finePrint);
     document.body.classList.add('map');
     wireReset(home);
+    wireReview();
     on('[data-track]', 'click', el => {
       track = XQ_TRACKS.find(t => t.id === el.dataset.track);
       try { localStorage.setItem(TRACK_KEY, track.id); } catch (e) { /* storage blocked */ }
@@ -81,7 +90,10 @@
 
   function map() {
     const data = { ...mapData(), track };
-    show(XQMap.missions(data) + finePrint);
+    show(XQReview.card(save) + XQMap.missions(data) + XQExam.card(save, track.id) + XQJobs.card(save, track.id) + finePrint);
+    wireReview();
+    on('[data-exam]', 'click', el => XQExam.open(el.dataset.exam, { save, persist, show, back: map }));
+    on('[data-job]', 'click', el => XQJobs.open(el.dataset.job, { save, persist, show, back: map }));
     document.body.classList.add('map');
     XQMap.wire(app, {
       ...data,
@@ -169,7 +181,7 @@
     const skill = XQExplain.skillOf(mission, all[i].targets[0]);
     // In the boss mission, charts and formatting are practised on totals that are already filled in.
     const ready = level.checker === 'dashboard' && (skill === 'chart' || skill === 'cf') ? XQCheckers.dashboard.filled(mission) : mission;
-    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start)({
+    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, page: XQTools.practice, layout: XQTools.practice, names: XQTools.practice, tables2: XQTools.practice, charts2: XQTools.practice, inspect: XQTools.practice, moving: XQTools.practice, finishing: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start)({
       container: document.getElementById('try'),
       mission: ready,
       index: i,
@@ -178,6 +190,7 @@
       onDemo: demo => learn(level, demo),
       onSolved: n => {
         p.tried[all[n].id] = true;
+        XQReview.note(save);
         persist();
         const chip = app.querySelector(`[data-try="${n}"]`);
         chip.textContent = `✓ Task ${n + 1}: ${all[n].title}`;
@@ -296,8 +309,9 @@
 
     const actions = done ? '' : `<div class="card actions">
         <div><strong>1.</strong> <button class="primary" id="download">${timed && !started ? 'Download and start the clock' : 'Download workbook'}</button>
-          <small>${esc(mission.fileName)}</small></div>
-        <div><strong>2.</strong> Open it in Excel. If a yellow bar appears, click <em>Enable Editing</em>. Fill the yellow cells and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
+          <small>${esc(mission.fileName)}</small>
+          ${mission.extraFile ? `<button id="extra">Download ${esc(mission.extraFile.name)}</button>` : ''}</div>
+        <div><strong>2.</strong> Open it in Excel. If a yellow bar appears, click <em>Enable Editing</em>. ${['format', 'list', 'data', 'page', 'layout', 'names', 'tables2', 'charts2', 'inspect', 'moving', 'finishing'].includes(level.checker) ? 'Do the tasks' : 'Fill the yellow cells'} and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
         <div><strong>3.</strong> <label class="drop" id="drop">Drop your saved workbook here, or click to choose it
           <input type="file" id="upload" accept=".xlsx,.xlsm"></label>
           <small>Your file is read inside this browser. It is never sent anywhere.</small></div>
@@ -360,6 +374,13 @@
         work(level, mode);
       }
     });
+    on('#extra', 'click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([mission.extraFile.text], { type: 'text/csv' }));
+      a.download = mission.extraFile.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
     on('[data-hint]', 'click', el => {
       attempt.hints[el.dataset.hint] = (attempt.hints[el.dataset.hint] || 0) + 1;
       persist();
@@ -403,7 +424,11 @@
       result = { fatal: e instanceof XQXlsxRead.UploadError ? e.message : 'I could not read that file. Save it from Excel as .xlsx and try again.' };
     }
     // A wrong or damaged file costs nothing: no upload counted, streak untouched.
-    if (!result.fatal) score(level, mode, attempt, result, seconds);
+    if (!result.fatal) {
+      score(level, mode, attempt, result, seconds);
+      XQReview.note(save);
+      persist();
+    }
     work(level, mode, result);
     if (result.fatal || !result.tasks.every(t => t.ok)) XQSound.play('wrong');
     else if (mode === 'guided') XQSound.play('solved');

@@ -61,7 +61,7 @@
         fixed[ref] = cell.v;
       }
       // Formatting tasks point at cells that already hold data; formula tasks get empty yellow cells.
-      for (const target of block.targets) if (!target.rule && !target.pivot && !target.chart && !target.look && !target.list) for (const ref of spillCells(target)) cells[ref] = { s: target.format === 'number' ? 'answerNumber' : target.format === 'percent' ? 'answerPct' : target.format === 'date' ? 'answerDate' : 'answer' };
+      for (const target of block.targets) if (!target.rule && !target.pivot && !target.chart && !target.look && !target.list && !target.page && !target.layout && !target.names && !target.tables2 && !target.charts2 && !target.inspect) for (const ref of spillCells(target)) cells[ref] = { s: target.format === 'number' ? 'answerNumber' : target.format === 'percent' ? 'answerPct' : target.format === 'date' ? 'answerDate' : 'answer' };
       // A task's wording can depend on the numbers and cells it was built with.
       tasks.push({ id: task.id, title: task.title, text: block.text || task.text, hints: block.hints || task.hints, steps: block.steps || task.steps, demo: task.demo, targets: block.targets, place: block.place });
       const used = [...Object.keys(block.cells), ...block.targets.flatMap(spillCells)].map(r => XQFormula.parseCell(r).row);
@@ -72,10 +72,17 @@
     columns.forEach((col, i) => {
       const L = XQFormula.numToCol(i + 1);
       dataCells[L + 1] = { v: col.header, s: 'header' };
-      rows.forEach((r, n) => { dataCells[L + (n + 2)] = { v: r[col.key], s: col.style || 'plain' }; });
+      rows.forEach((r, n) => { dataCells[L + (n + 2)] = { v: r[col.key], s: col.style || 'plain', ...(col.formula ? { f: col.formula(n + 2) } : {}) }; });
     });
 
-    const mission = { dataSheet: data ? data.sheetName : null, taskSheet, columns, rows, fixed, tasks, checker: level.checker };
+    // Things the records sheet arrives with besides the records.
+    const extraCells = (data && data.extraCells) || {};
+    for (const [ref, v] of Object.entries(extraCells)) dataCells[ref] = { v, s: 'plain' };
+
+    // A second download, for the missions that import a file.
+    const extraFile = data && data.importFile ? data.importFile(random) : null;
+
+    const mission = { extraCells, extraFile, dataSheet: data ? data.sheetName : null, taskSheet, columns, rows, fixed, tasks, checker: level.checker };
     const id = `${level.id}|${mode}|${seed}`;
     return {
       ...mission,
@@ -84,9 +91,11 @@
       fileName: `${level.fileName}-${mode}-${seed}.xlsx`,
       workbook: () => XQXlsxWrite.build({
         hiddenNames: { XQ_ID: id },
+        properties: data && data.properties,
+        names: data && data.names,
         sheets: [
           { name: taskSheet, cols: part.colWidths, cells },
-          ...(data ? [{ name: data.sheetName, cols: columns.map(c => c.width), cells: dataCells, freezeRow: true }] : [])
+          ...(data ? [{ name: data.sheetName, cols: data.widths || columns.map(c => c.width), cells: dataCells, freezeRow: !data.noFreeze, links: data.links, tables: data.tables, charts: data.charts, comments: data.comments, merges: data.merges, shaded: data.shaded }, ...(data.extraSheets || [])] : [])
         ]
       })
     };

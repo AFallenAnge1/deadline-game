@@ -2,6 +2,7 @@
  * The pretend Excel for "select cells, press a button" skills: formatting, and tables, sorting and filtering.
  * One small engine serves the "Try it" round, Pip's walkthroughs and his explanation of a mistake.
  *
+ * Page setup and printing uses the same engine.
  * op = [range, tool, argument?]   e.g. ['B6:B8', 'currency'], ['B1', 'filter', 'East']
  */
 (function () {
@@ -14,8 +15,21 @@
     format: [['bold', 'B Bold'], ['fill', '🪣 Fill Color'], ['currency', '$ Currency'], ['percent', '% Percent'], ['date', '📅 Short Date'], ['border', '⊞ All Borders'], ['merge', '⇔ Merge & Center'], ['widen', '↔ AutoFit Width']],
     data: [['custom', '# Number Format…'], ['validate', '✔ Data Validation…'], ['dedupe', '⧉ Remove Duplicates'], ['group', '▤ Group Rows'], ['ungroup', '▭ Ungroup'], ['series', '⋯ Fill Series…']],
     review: [['comment', '💬 New Comment…'], ['unlock', '🔓 Unlock Cells'], ['lock', '🔒 Lock Cells'], ['protect', '🛡 Protect Sheet…'], ['unprotect', 'Unprotect Sheet'], ['structure', '📕 Protect Workbook'], ['calcmanual', '⏸ Manual Calculation'], ['calcauto', '▶ Automatic Calculation']],
+    page: [['freeze', '❄ Freeze Top Row'], ['landscape', '▭ Landscape'], ['fitpage', '⇥ Width: 1 page'], ['printarea', '⬚ Set Print Area'], ['printtitles', '⤒ Print Titles: row 1'], ['header', '▔ Header…'], ['pagenum', '# Footer: Page Number']],
+    layout: [['insertrow', '⤓ Insert Row'], ['insertcol', '⇥ Insert Column'], ['delcol', '✂ Delete Column'], ['rowheight', '↕ Row Height…'], ['wrap', '↩ Wrap Text'], ['indent', '⇥ Increase Indent'], ['angle', '∠ Angle Text'], ['cellstyle', '🎨 Cell Styles…'], ['clearfmt', '⌫ Clear Formats'], ['pastevalues', '📋 Paste Values']],
     list: [['table', '▦ Format as Table'], ['sortAsc', '↑ Sort A→Z'], ['sortDesc', '↓ Sort Z→A'], ['filter', '⧩ Filter'], ['total', 'Σ Total Row']]
   };
+  // Missions can bring their own buttons: XQTools.add({ skill, buttons, forms, choices, whole, start, apply, book, classes, text, status, below }).
+  const extras = [];
+  const ownForm = name => extras.find(e => (e.forms || {})[name]);
+  function add(extra) {
+    extras.push(extra);
+    BUTTONS[extra.skill] = extra.buttons;
+    for (const [tool, label] of Object.entries(extra.forms || {})) {
+      const choices = (extra.choices || {})[tool];
+      FORMS[tool] = `<span>${label}</span>` + (choices ? `<select class="xl-in" data-f="value">${choices.map(c => `<option>${c}</option>`).join('')}</select>` : '<input class="xl-in" data-f="value" type="text" size="34">');
+    }
+  }
   const nameOf = tool => Object.values(BUTTONS).flat().find(b => b[0] === tool)[1];
   const FMT = { currency: '$#,##0.00', percent: '0%', date: 'm/d/yyyy' };
 
@@ -25,10 +39,10 @@
   /* ---------- the engine ---------- */
   // cells = { ref: value | { v, s } }, cols = [[letter, pixels]]
   function from(cells, cols) {
-    const state = { cells: {}, styles: {}, widths: {}, merges: [], hidden: [], filtered: null, table: null, validations: [], outline: {}, protection: null, comments: {}, calc: 'auto', structure: false };
+    const state = { cells: {}, styles: {}, widths: {}, merges: [], hidden: [], filtered: null, table: null, validations: [], outline: {}, protection: null, comments: {}, calc: 'auto', structure: false, page: {}, heights: {} };
     for (const [ref, c] of Object.entries(cells)) {
       const cell = c !== null && typeof c === 'object' ? c : { v: c };
-      if (cell.v !== undefined) state.cells[ref] = { v: cell.v, s: cell.s };
+      if (cell.v !== undefined) state.cells[ref] = { v: cell.v, s: cell.s, ...(cell.f === undefined ? {} : { f: cell.f }) };
     }
     for (const [letter, p] of cols) state.widths[F.colToNum(letter)] = widthOf(p);
     return state;
@@ -50,10 +64,53 @@
     sorted.forEach((s, n) => s.line.forEach((cell, i) => { state.cells[F.numToCol(i + 1) + rows[n]] = cell; }));
   }
 
-  function apply(state, [range, tool, argument]) {
-    const refs = XQMission.cellsOfRange(range);
-    const first = F.parseCell(refs[0]);
+  // '@Notes' = the cells under that heading, '@head' = the headings, '@col:Notes' = heading and cells, '@after:Item' = the next column.
+  function locate(state, name) {
+    const cells = Object.entries(state.cells);
+    const head = F.parseCell(cells.find(([, c]) => c.s === 'header' && typeof c.v === 'string')[0]).row;
+    const headings = cells.filter(([ref, c]) => F.parseCell(ref).row === head && c.v !== '');
+    const last = bounds(state).row;
+    if (name === 'head') {
+      const cols = headings.map(([ref]) => F.parseCell(ref).col);
+      return `${F.numToCol(Math.min(...cols))}${head}:${F.numToCol(Math.max(...cols))}${head}`;
+    }
+    const [, kind, title] = /^(col:|after:)?(.*)$/.exec(name);
+    const found = headings.find(([, c]) => c.v === title);
+    if (!found) return 'A1:A1';
+    const col = F.parseCell(found[0]).col + (kind === 'after:' ? 1 : 0), letter = F.numToCol(col);
+    return `${letter}${kind ? head : head + 1}:${letter}${last}`;
+  }
+
+  // Make room (by > 0) or close up (by < 0) at one row or column, carrying looks along.
+  function shift(state, axis, at, by) {
+    for (const key of ['cells', 'styles']) {
+      const moved = {};
+      for (const [ref, value] of Object.entries(state[key])) {
+        const p = F.parseCell(ref);
+        if (by < 0 && p[axis] >= at && p[axis] < at - by) continue;
+        if (p[axis] >= at) p[axis] += by;
+        moved[F.numToCol(p.col) + p.row] = value;
+      }
+      state[key] = moved;
+    }
+    const sizes = axis === 'col' ? state.widths : state.heights;
+    const next = {};
+    for (const [n, size] of Object.entries(sizes)) {
+      const i = Number(n);
+      if (by < 0 && i >= at && i < at - by) continue;
+      next[i >= at ? i + by : i] = size;
+    }
+    if (axis === 'col') state.widths = next; else state.heights = next;
+  }
+
+  function apply(state, [where, tool, argument]) {
+    const range = where.startsWith('@') ? locate(state, where.slice(1)) : where;
+    // '=903' points at a row by what it holds; the mission's own buttons work that out.
+    const refs = range.startsWith('=') ? [] : XQMission.cellsOfRange(range);
+    const first = refs.length ? F.parseCell(refs[0]) : null;
     const style = ref => (state.styles[ref] = state.styles[ref] || {});
+    const extra = extras.find(e => e.buttons.some(b => b[0] === tool));
+    if (extra) { extra.apply(state, { range, refs, first, tool, argument }); return state; }
     if (tool === 'bold' || tool === 'fill' || tool === 'border') refs.forEach(r => { style(r)[tool] = true; });
     else if (FMT[tool]) refs.forEach(r => { style(r).numFmt = FMT[tool]; });
     else if (tool === 'merge') { state.merges.push(range); style(refs[0]).align = 'center'; }
@@ -81,6 +138,40 @@
       state.structure = !state.structure;
     } else if (tool === 'calcmanual' || tool === 'calcauto') {
       state.calc = tool === 'calcmanual' ? 'manual' : 'auto';
+    } else if (tool === 'insertrow' || tool === 'insertcol') {
+      const axis = tool === 'insertrow' ? 'row' : 'col';
+      const picked = new Set(refs.map(r => F.parseCell(r)[axis]));
+      shift(state, axis, first[axis], picked.size);
+    } else if (tool === 'delcol') {
+      shift(state, 'col', first.col, -new Set(refs.map(r => F.parseCell(r).col)).size);
+    } else if (tool === 'rowheight') {
+      if (Number(argument) > 0) for (const r of refs) state.heights[F.parseCell(r).row] = Number(argument);
+    } else if (tool === 'wrap') {
+      refs.forEach(r => { style(r).wrap = true; });
+    } else if (tool === 'indent') {
+      refs.forEach(r => { style(r).indent = (style(r).indent || 0) + 1; });
+    } else if (tool === 'angle') {
+      refs.forEach(r => { style(r).angle = 45; });
+    } else if (tool === 'cellstyle') {
+      refs.forEach(r => { style(r).styleName = String(argument || 'Normal'); });
+    } else if (tool === 'clearfmt') {
+      refs.forEach(r => { delete state.styles[r]; if (state.cells[r]) state.cells[r].s = 'plain'; });
+    } else if (tool === 'pastevalues') {
+      refs.forEach(r => { if (state.cells[r]) delete state.cells[r].f; });
+    } else if (tool === 'freeze') {
+      state.page.frozenRows = 1;
+    } else if (tool === 'landscape') {
+      state.page.landscape = true;
+    } else if (tool === 'fitpage') {
+      state.page.fit = true;
+    } else if (tool === 'printarea') {
+      state.page.area = range.includes(':') ? range : range + ':' + range;
+    } else if (tool === 'printtitles') {
+      state.page.titles = '1:1';
+    } else if (tool === 'header') {
+      state.page.header = String(argument || '').trim();
+    } else if (tool === 'pagenum') {
+      state.page.footer = '&P';
     } else if (tool === 'custom') {
       refs.forEach(r => { style(r).numFmt = String(argument || 'General'); });
     } else if (tool === 'validate') {
@@ -138,15 +229,17 @@
       const [a, b] = t.ref.split(':').map(F.parseCell);
       tables.TABLE1 = { sheet, ref: `${F.numToCol(a.col)}${a.row}:${F.numToCol(b.col)}${b.row + (t.totals ? 1 : 0)}`, totalsRows: t.totals ? 1 : 0, totals: t.totals || {} };
     }
-    return {
+    const book = {
       sheets: { [sheet]: state.cells }, names: {}, tables, charts: [],
-      styles: { [sheet]: state.styles }, widths: { [sheet]: state.widths }, merges: { [sheet]: state.merges },
+      styles: { [sheet]: state.styles }, heights: { [sheet]: state.heights || {} }, widths: { [sheet]: state.widths }, merges: { [sheet]: state.merges },
       hidden: { [sheet]: state.hidden }, filtered: { [sheet]: !!state.filtered },
       validations: { [sheet]: state.validations.map(v => ({ ...v, op: 'between', a: v.kind === 'list' ? v.a : Number(v.a), b: Number(v.b) })) },
       outline: { [sheet]: state.outline },
       protection: state.protection ? { [sheet]: state.protection } : {},
-      comments: { [sheet]: state.comments }, calcMode: state.calc, structureLocked: !!state.structure
+      page: { [sheet]: state.page || {} }, comments: { [sheet]: state.comments }, calcMode: state.calc, structureLocked: !!state.structure
     };
+    for (const e of extras) if (state.skill === e.skill) e.book(state, sheet, book);
+    return book;
   }
 
   /* ---------- drawing ---------- */
@@ -219,13 +312,22 @@
           typeof cell.v === 'number' || (added && p.col > 1) ? 'num' : '',
           tooNarrow ? 'clip' : '',
           state.outline[p.row] && p.col === 1 ? 'grouped' : '',
+          style.wrap ? 'wrapped' : '',
+          style.indent ? 'indented' : '',
+          style.angle ? 'angled' : '',
+          style.styleName === 'Good' || style.styleName === 'Bad' ? 'style-' + style.styleName.toLowerCase() : '',
+          (state.heights || {})[p.row] >= 29.5 ? 'tall' : '',
+          state.page && state.page.frozenRows && p.row === 1 ? 'frozen' : '',
+          state.page && within(ref, state.page.area) ? 'printed' : '',
+          ...extras.map(e => (e.classes ? e.classes(state, ref) : '')),
           within(ref, marks.range) ? 'range' : '',
           marks.active === ref ? 'active' : '',
           (marks.glow || []).includes(ref) ? 'glow' : ''
         ].filter(Boolean).join(' ');
+        for (const e of extras) if (e.text) text = e.text(state, ref, text);
         return { text, classes, ...merged[ref] };
       }
-    });
+    }) + extras.map(e => (e.below ? e.below(state) : '')).join('');
   }
 
   // `panel` is the column letter whose filter list is open.
@@ -234,6 +336,9 @@
     validate: '<span>Allow:</span><select class="xl-in" data-f="kind"><option value="whole">Whole number between</option><option value="decimal">Decimal between</option><option value="length">Text length between</option><option value="list">List</option></select><input class="xl-in" data-f="a" type="text" size="14" placeholder="Minimum, or list items"><input class="xl-in" data-f="b" type="text" size="8" placeholder="Maximum">',
     comment: '<span>Comment:</span><input class="xl-in" data-f="text" type="text" size="34" placeholder="Type your note">',
     protect: '<span>Password (optional):</span><input class="xl-in" data-f="password" type="text" size="14">',
+    rowheight: '<span>Row height:</span><input class="xl-in" data-f="height" type="text" size="5">',
+    cellstyle: '<span>Cell style:</span><select class="xl-in" data-f="style"><option>Good</option><option>Bad</option><option>Neutral</option><option>Title</option></select>',
+    header: '<span>Header text:</span><input class="xl-in" data-f="text" type="text" size="24">',
     series: '<span>Step value:</span><input class="xl-in" data-f="step" type="text" size="5"><span>Stop value:</span><input class="xl-in" data-f="stop" type="text" size="5">'
   };
 
@@ -241,6 +346,8 @@
     let list = '';
     // A banner that says what the workbook is doing now.
     const status = skill === 'review' ? `<div class="xl-cfbar xl-status">Sheet: ${state.protection ? '🛡 protected' + (state.protection.password ? ' with a password' : '') : 'not protected'} · Structure: ${state.structure ? '🔒 locked' : 'open'} · Calculation: ${state.calc === 'manual' ? 'Manual' : 'Automatic'}</div>` : '';
+    const p = state.page || {};
+    const setup = skill !== 'page' ? '' : `<div class="xl-cfbar xl-status">Page: ${p.landscape ? 'Landscape' : 'Portrait'} · Width: ${p.fit ? '1 page' : 'Automatic'} · Print area: ${p.area || 'whole sheet'} · Repeat rows: ${p.titles ? 'row 1' : 'none'} · Header: ${esc(p.header || 'none')} · Footer: ${p.footer ? 'page number' : 'none'} · Top row: ${p.frozenRows ? 'frozen' : 'not frozen'}</div>`;
     if (form && FORMS[form]) list = `<div class="xl-cfbar xl-form">${FORMS[form]}<button type="button" data-t="apply:${form}">OK</button><button type="button" data-t="apply:">Cancel</button></div>`;
     if (panel) {
       const col = F.colToNum(panel);
@@ -248,7 +355,7 @@
       list = `<div class="xl-cfbar"><span>Show only ${esc((state.cells[F.numToCol(col) + 1] || {}).v)}:</span>${values.map(v =>
         `<button type="button" data-t="pick:${esc(v)}">${esc(v)}</button>`).join('')}<button type="button" data-t="pick:">Show all</button></div>`;
     }
-    return `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>${status}${list}`;
+    return `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>${status}${setup}${extras.filter(e => e.skill === skill && e.status).map(e => e.status(state)).join('')}${list}`;
   }
 
   /* ---------- "Try it" ---------- */
@@ -261,17 +368,28 @@
     live = null;
   }
 
-  const sheetName = mission => mission.checker === 'list' ? mission.dataSheet : mission.taskSheet;
+  // Some missions work on the sheet of records, not on the task sheet.
+  const onData = mission => ['list', 'page', 'layout'].includes(mission.checker) || extras.some(e => e.skill === mission.checker);
+  const sheetName = mission => onData(mission) ? mission.dataSheet : mission.taskSheet;
 
   function startState(mission, columns) {
-    if (mission.checker === 'list') {
+    if (onData(mission)) {
       const cells = {};
       mission.columns.forEach((col, i) => {
         const L = F.numToCol(i + 1);
         cells[L + 1] = { v: col.header, s: 'header' };
-        mission.rows.forEach((r, n) => { cells[L + (n + 2)] = { v: r[col.key], s: col.style }; });
+        mission.rows.forEach((r, n) => { cells[L + (n + 2)] = { v: r[col.key], s: col.style, ...(col.formula ? { f: col.formula(n + 2) } : {}) }; });
       });
-      return from(cells, mission.columns.map((c, i) => [F.numToCol(i + 1), px(c.width)]));
+      const state = from(cells, mission.columns.map((c, i) => [F.numToCol(i + 1), px(c.width)]));
+      // Painted cells are bold and filled, so that Clear Formats has something to remove.
+      if (mission.checker === 'layout') for (const [ref, c] of Object.entries(cells)) if (c.s === 'header' && F.parseCell(ref).row > 1) state.styles[ref] = { bold: true, fill: true };
+      const own = extras.find(e => e.skill === mission.checker);
+      if (own) {
+        for (const [ref, v] of Object.entries(mission.extraCells)) state.cells[ref] = { v };
+        state.skill = own.skill;
+        own.start(state, mission);
+      }
+      return state;
     }
     // The note row is left out: it is written for the real workbook.
     const cells = { ...mission.taskCells };
@@ -345,7 +463,7 @@
         const form = me.form;
         if (!name) { me.form = null; return draw(); }
         const field = f => { const n = xl.querySelector('[data-f="' + f + '"]'); return n ? n.value.trim() : ''; };
-        const argument = form === 'comment' ? field('text') : form === 'protect' ? field('password') : form === 'custom' ? field('code') : form === 'validate' ? { kind: field('kind'), a: field('a'), b: field('b') } : { step: field('step'), stop: field('stop') };
+        const argument = ownForm(form) ? field('value') : form === 'rowheight' ? field('height') : form === 'cellstyle' ? field('style') : form === 'comment' || form === 'header' ? field('text') : form === 'protect' ? field('password') : form === 'custom' ? field('code') : form === 'validate' ? { kind: field('kind'), a: field('a'), b: field('b') } : { step: field('step'), stop: field('stop') };
         me.form = null;
         act([me.range, form, argument]);
       } else if (kind === 'pick') {
@@ -412,7 +530,24 @@
     sortDesc: 'Sort Z to A, which puts the largest first.',
     total: 'Switch on the Total Row.',
     widen: 'AutoFit makes the column as wide as its longest words. In real Excel, double-click the column edge.',
-    merge: 'Press Merge and Center.'
+    merge: 'Press Merge and Center.',
+    freeze: 'On the View tab: Freeze Panes, then Freeze Top Row.',
+    landscape: 'On the Page Layout tab: Orientation, then Landscape.',
+    fitpage: 'On the Page Layout tab, set Width to 1 page.',
+    printarea: 'On the Page Layout tab: Print Area, then Set Print Area.',
+    printtitles: 'On the Page Layout tab: Print Titles, then click row 1 for Rows to repeat at top.',
+    header: text => `On the Insert tab: Header and Footer. In the header type ${text}.`,
+    pagenum: 'On the Insert tab: Header and Footer, Go to Footer, then Page Number.',
+    insertrow: 'Right-click the row number, then Insert.',
+    insertcol: 'Right-click the column letter, then Insert.',
+    delcol: 'Right-click the column letter, then Delete.',
+    rowheight: h => `Right-click the row number, choose Row Height and type ${h}.`,
+    wrap: 'On the Home tab, press Wrap Text.',
+    indent: 'On the Home tab, press Increase Indent.',
+    angle: 'On the Home tab: Orientation, then Angle Counterclockwise.',
+    cellstyle: name => `On the Home tab: Cell Styles, then ${name}.`,
+    clearfmt: 'On the Home tab: Clear, then Clear Formats.',
+    pastevalues: 'Copy the cells, then Home, Paste, Values, onto the same cells.'
   };
 
   // Same arguments as XQExplain.lesson; returns a walkthrough for the tour player.
@@ -424,16 +559,19 @@
     let range = null;
     const say = (text, point, show = {}, happy) => steps.push({ say: text, point, happy: !!happy, show: { sheet, ...show } });
     say(`Let's look at it together. ${issue} Here is a clean sheet, one move at a time.`, `cell:${target.fix[0][0].split(':')[0]}`);
-    for (const [at, tool, argument] of target.fix) {
-      range = at.includes(':') ? at : `${at}:${at}`;
-      const corner = range.split(':')[0];
-      say(at.includes(':') ? `Select ${at}.` : `Click one cell in that column, ${at}.`, `cell:${corner}`, { range, panel: null });
+    for (const [where, tool, argument] of target.fix) {
+      const at = where.startsWith('@') ? locate(start, where.slice(1)) : where;
+      range = at.startsWith('=') ? null : at.includes(':') ? at : `${at}:${at}`;
+      const corner = range ? range.split(':')[0] : 'A1';
+      // Page settings belong to the whole sheet, so only a print area needs a selection first.
+      const wholeSheet = (mission.checker === 'page' && tool !== 'printarea') || extras.some(e => (e.whole || []).includes(tool));
+      if (!wholeSheet) say(at.includes(':') ? `Select ${at}.` : `Click one cell in that column, ${at}.`, `cell:${corner}`, { range, panel: null });
       if (tool === 'filter') {
         say('Open the filter list for this column.', 'tool:filter', { range });
         say(`Pick ${argument}.`, `pick:${argument}`, { range, panel: F.parseCell(corner).col && corner.replace(/\d+/, '') });
         steps[steps.length - 1].then = { op: [at, tool, argument], panel: null };
       } else {
-        say(typeof SAY[tool] === 'function' ? SAY[tool](argument) : SAY[tool] || `Press ${nameOf(tool).replace(/^\S+ /, '')}.`, `tool:${tool}`, { range });
+        say(typeof SAY[tool] === 'function' ? SAY[tool](argument) : SAY[tool] || `Press ${nameOf(tool).replace('…', '')}${argument ? `, then type ${argument}` : ''}.`, `tool:${tool}`, { range });
         steps[steps.length - 1].then = { op: argument === undefined ? [at, tool] : [at, tool, argument] };
       }
     }
@@ -445,5 +583,5 @@
     };
   }
 
-  window.XQTools = { from, run, apply, view, bar, bookOf, startState, sheetName, practice, stop, lesson, px };
+  window.XQTools = { add, from, run, apply, view, bar, bookOf, startState, sheetName, practice, stop, lesson, px };
 })();

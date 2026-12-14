@@ -239,7 +239,13 @@
 
   async function readCharts(zip, drawing, sheet, names = {}) {
     const out = [];
-    for (const rel of Object.values(await rels(zip, drawing))) {
+    const alt = {};
+    const frames = await zip.text(drawing);
+    if (frames) for (const frame of all(xml(frames), 'graphicFrame')) {
+      const named = first(frame, 'cNvPr'), used = first(frame, 'chart');
+      if (named && used) alt[used.getAttribute('r:id')] = named.getAttribute('descr') || '';
+    }
+    for (const [id, rel] of Object.entries(await rels(zip, drawing))) {
       if (rel.type.endsWith('/chartEx')) {
         const text = await zip.text(rel.path);
         const found = text && readChartEx(text, sheet, names);
@@ -269,7 +275,16 @@
       const title = Array.from(chart.children).find(n => n.localName === 'title');
       const words = title && first(title, 'tx');
       const source = first(xml(text), 'pivotSource'), made = source && first(source, 'name');
+      const legend = first(chart, 'legend'), side = legend && first(legend, 'legendPos');
+      const style = all(xml(text), 'style').find(n => n.getAttribute('val'));
+      // Newer Excel keeps the chosen style in a part of its own; 201 is its everyday look.
+      const part = Object.values(await rels(zip, rel.path)).find(r => r.type.endsWith('/chartStyle'));
+      const modern = part && await zip.text(part.path);
       out.push({
+        dataTable: !!first(plot, 'dTable'),
+        legend: legend ? (side ? side.getAttribute('val') : 'r') : null,
+        style: modern ? Number(xml(modern).documentElement.getAttribute('id')) : style ? Number(style.getAttribute('val')) : 2,
+        alt: alt[id] || '',
         sheet,
         type,
         kinds,
@@ -286,6 +301,54 @@
   const BUILTIN = { 5: '$#,##0', 6: '$#,##0', 7: '$#,##0.00', 8: '$#,##0.00', 9: '0%', 10: '0.00%', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 22: 'm/d/yyyy h:mm', 42: '$ #,##0', 44: '$ #,##0.00' };
 
   // One look for each style number a cell can carry.
+  // Links on cells, and how the sheet is being looked at.
+  async function readLinks(book, name, doc, zip, path) {
+    const i = path.lastIndexOf('/');
+    const text = await zip.text(path.slice(0, i) + '/_rels/' + path.slice(i + 1) + '.rels');
+    // Web addresses are kept as written; they are not paths inside the file.
+    const targets = {};
+    if (text) for (const r of all(xml(text), 'Relationship')) targets[r.getAttribute('Id')] = r.getAttribute('Target');
+    const links = book.links[name] = {};
+    for (const h of all(doc, 'hyperlink')) links[h.getAttribute('ref')] = { url: targets[h.getAttribute('r:id')] || '', location: h.getAttribute('location') || '' };
+    const view = first(doc, 'sheetView');
+    const pane = view && first(view, 'pane');
+    book.view[name] = view ? {
+      formulas: ['1', 'true'].includes(view.getAttribute('showFormulas')), layout: view.getAttribute('view') || 'normal', gridlines: !['0', 'false'].includes(view.getAttribute('showGridLines')),
+      zoom: Number(view.getAttribute('zoomScale') || 100),
+      split: !!pane && !/frozen/i.test(pane.getAttribute('state') || ''),
+      selected: all(view, 'selection').map(s => s.getAttribute('activeCell') || 'A1'),
+      ranges: all(view, 'selection').map(s => s.getAttribute('sqref') || s.getAttribute('activeCell') || 'A1')
+    } : {};
+    book.sparklines[name] = all(doc, 'sparkline').map(s => {
+      const f = first(s, 'f'), at = first(s, 'sqref');
+      return { cell: at ? at.textContent : '', source: f ? f.textContent.slice(f.textContent.lastIndexOf('!') + 1).replace(/\$/g, '') : '' };
+    });
+  }
+
+  // How the sheet is set up for the screen and the printer.
+  function readPage(book, name, doc, index, defined) {
+    const page = {};
+    const pane = first(doc, 'pane');
+    if (pane && /frozen/i.test(pane.getAttribute('state') || '')) page.frozenRows = Number(pane.getAttribute('ySplit') || 0);
+    const setup = first(doc, 'pageSetup'), auto = first(doc, 'pageSetUpPr');
+    page.landscape = !!setup && setup.getAttribute('orientation') === 'landscape';
+    // Width defaults to 1 page once "fit to page" is on.
+    page.fit = !!auto && ['1', 'true'].includes(auto.getAttribute('fitToPage')) && (!setup || (setup.getAttribute('fitToWidth') || '1') === '1');
+    const text = tag => { const node = first(doc, tag); return node ? node.textContent : ''; };
+    const margins = first(doc, 'pageMargins');
+    page.margin = margins ? Number(margins.getAttribute('left')) : 0.7;
+    page.header = text('oddHeader');
+    page.footer = text('oddFooter');
+    for (const d of defined) {
+      if (d.getAttribute('localSheetId') !== String(index)) continue;
+      const at = d.textContent.slice(d.textContent.lastIndexOf('!') + 1).replace(/\$/g, '');
+      if (d.getAttribute('name') === '_xlnm.Print_Area') page.area = at;
+      if (d.getAttribute('name') === '_xlnm.Print_Titles') page.titles = at;
+    }
+    book.page = book.page || {};
+    book.page[name] = page;
+  }
+
   function readStyles(text) {
     if (!text) return [];
     const doc = xml(text);
@@ -295,6 +358,8 @@
     const bold = list('fonts', 'font').map(f => { const b = first(f, 'b'); return !!b && b.getAttribute('val') !== '0'; });
     const fill = list('fills', 'fill').map(f => { const p = first(f, 'patternFill'); return !!first(f, 'gradientFill') || (!!p && !['none', 'gray125', null].includes(p.getAttribute('patternType'))); });
     const border = list('borders', 'border').map(b => ['left', 'right', 'top', 'bottom'].every(side => { const e = first(b, side) || first(b, side === 'left' ? 'start' : side === 'right' ? 'end' : side); return !!e && !!e.getAttribute('style'); }));
+    const named = {};
+    for (const n of list('cellStyles', 'cellStyle')) named[n.getAttribute('xfId')] = n.getAttribute('name');
     return list('cellXfs', 'xf').map(x => {
       const id = x.getAttribute('numFmtId') || '0';
       const align = first(x, 'alignment');
@@ -305,6 +370,10 @@
         fill: !!fill[Number(x.getAttribute('fillId') || 0)],
         border: !!border[Number(x.getAttribute('borderId') || 0)],
         align: align ? align.getAttribute('horizontal') : null,
+        wrap: !!align && ['1', 'true'].includes(align.getAttribute('wrapText')),
+        indent: align ? Number(align.getAttribute('indent') || 0) : 0,
+        angle: align ? Number(align.getAttribute('textRotation') || 0) : 0,
+        styleName: named[x.getAttribute('xfId') || '0'] || 'Normal',
         numFmt: codes[id] || BUILTIN[id] || 'General'
       };
     });
@@ -319,6 +388,9 @@
       const last = Math.min(Number(col.getAttribute('max')), 100);
       for (let n = Number(col.getAttribute('min')); n <= last; n++) widths[n] = Number(col.getAttribute('width'));
     }
+    book.heights = book.heights || {};
+    book.heights[name] = {};
+    for (const row of all(doc, 'row')) if (row.getAttribute('ht')) book.heights[name][Number(row.getAttribute('r'))] = Number(row.getAttribute('ht'));
     book.merges[name] = all(doc, 'mergeCell').map(m => m.getAttribute('ref'));
     book.hidden[name] = all(doc, 'row').filter(row => row.getAttribute('hidden') === '1').map(row => Number(row.getAttribute('r')));
     if (all(doc, 'filterColumn').length) book.filtered[name] = true;
@@ -360,6 +432,15 @@
     book.calcMode = (calc && calc.getAttribute('calcMode')) || 'auto';
     book.structureLocked = !!lock && ['1', 'true'].includes(lock.getAttribute('lockStructure'));
     book.comments = {};
+    book.chartSheets = [];
+    book.links = {};
+    book.view = {};
+    const core = await zip.text('docProps/core.xml');
+    const heading = core && first(xml(core), 'title');
+    book.title = heading ? heading.textContent : '';
+    const author = core && first(xml(core), 'creator');
+    book.creator = author ? author.textContent : '';
+    book.sparklines = {};
 
     for (const s of all(wb, 'sheet')) {
       const rid = s.getAttribute('r:id');
@@ -371,6 +452,9 @@
       book.sheets[name] = readSheet(doc, shared);
       book.formats[name] = readFormats(doc);
       readLook(book, name, doc, styles);
+      readPage(book, name, doc, all(wb, 'sheet').indexOf(s), all(wb, 'definedName'));
+      await readLinks(book, name, doc, zip, path);
+      if (wbRels[rid].type.endsWith('/chartsheet')) book.chartSheets.push(name);
 
       for (const rel of Object.values(await rels(zip, path))) {
         if (rel.type.endsWith('/pivotTable')) {
@@ -392,6 +476,11 @@
           headerRows: Number(t.getAttribute('headerRowCount') || 1),
           totalsRows: Number(t.getAttribute('totalsRowCount') || 0),
           columns: all(t, 'tableColumn').map(c => c.getAttribute('name')),
+          style: (() => {
+            const info = first(t, 'tableStyleInfo');
+            const on = a => !!info && ['1', 'true'].includes(info.getAttribute(a));
+            return { name: info ? info.getAttribute('name') : '', firstColumn: on('showFirstColumn'), columnStripes: on('showColumnStripes') };
+          })(),
           totals: Object.fromEntries(all(t, 'tableColumn').map(c => [c.getAttribute('name'), c.getAttribute('totalsRowFunction')]))
         };
         book.tables[(t.getAttribute('displayName') || t.getAttribute('name')).toUpperCase()] = table;

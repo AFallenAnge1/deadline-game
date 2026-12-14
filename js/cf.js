@@ -183,6 +183,7 @@
         return options.onSolved(index);
       }
       if (!quiet) XQSound.play('wrong');
+      if (!quiet && options.onMiss) options.onMiss();
       tell(`<div><code>${esc(task.targets[0].range)}</code> ${esc(result.issues[0].text)}</div>`);
       const why = $('.try-why');
       why.hidden = false;
