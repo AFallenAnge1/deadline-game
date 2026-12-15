@@ -83,11 +83,13 @@
     const all = stopsOf(track, levels, roadmap);
     const t = tally(all, progressOf);
     let i = 0;
+    // At most six missions to a row, so long sections wrap instead of squeezing together.
+    const perRow = Math.min(6, Math.max(...track.sections.map(s => s.stops.length)));
     const rows = track.sections.map(section => `<div class="leg-name">${esc(section.name)}</div>
-      <div class="stops" style="--n:${Math.max(...track.sections.map(s => s.stops.length))}">${section.stops.map(() => {
+      <div class="stops" style="--n:${perRow}">${section.stops.map((_, at) => {
         const m = all[i];
         const p = m.level && progressOf(m.level);
-        return `<button class="stop${m.level ? '' : ' locked'}" data-mission="${i++}" aria-pressed="false">
+        return `<button class="stop${m.level ? '' : ' locked'}${at % perRow === 0 ? ' row-start' : ''}" data-mission="${i++}" aria-pressed="false">
           <span class="dot">${ICONS[m.icon] || ''}<i>${m.level ? m.number : '🔒'}</i></span>
           <strong>${esc(m.topic)}</strong>
           <small>${p ? `<span class="stars">${stars(p.stars)}</span>` : (m.status === 'Coming soon' ? 'Coming soon' : '')}</small>
@@ -165,14 +167,17 @@
       walking = setTimeout(() => pip.classList.remove('walking'), 750);
     }
 
-    stops.forEach((s, i) => s.addEventListener('click', () => choose(i)));
+    // The map can be taller than the screen, so after a click bring the mission's description into view.
+    const showBrief = () => brief.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    stops.forEach((s, i) => s.addEventListener('click', () => { choose(i); showBrief(); }));
     trail.addEventListener('keydown', e => {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!step) return;
       e.preventDefault();
       const i = Math.max(0, Math.min(all.length - 1, at + step));
-      stops[i].focus();
+      stops[i].focus({ preventScroll: true });
       choose(i);
+      showBrief();
     });
 
     window.removeEventListener('resize', onResize);

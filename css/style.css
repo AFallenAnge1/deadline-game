@@ -331,8 +331,8 @@ body.map main { max-width: 980px; padding-top: 14px; padding-bottom: 20px; }
 .trail { position: relative; margin: 10px 0 12px; padding: 8px 8px 6px; border-radius: 18px; border: 2px solid var(--ink);
   background-color: #eef7f0; background-image: linear-gradient(#d5e8da 1px, transparent 1px), linear-gradient(90deg, #d5e8da 1px, transparent 1px); background-size: 46px 24px; }
 .leg-name { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: 1px; color: var(--green); padding: 0 6px; }
-.stops { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; margin: 14px 0 6px; }
-.stop:not(:first-child)::before { content: ""; position: absolute; right: 50%; width: calc(100% + 4px); top: 28px; border-top: 3px dashed rgba(20,33,61,.3); }
+.stops { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 18px; row-gap: 34px; margin: 18px 0 22px; }
+.stop:not(.row-start)::before { content: ""; position: absolute; right: 50%; width: calc(100% + 18px); top: 28px; border-top: 3px dashed rgba(20,33,61,.3); }
 .stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; background: none; border: 0; box-shadow: none; line-height: 1.25; }
 .stop:active { box-shadow: none; }
 .stop .dot { position: relative; z-index: 1; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--ink); background: var(--note); box-shadow: 0 5px 0 var(--ink); transition: transform .18s; }
@@ -375,10 +375,10 @@ body.map main { max-width: 980px; padding-top: 14px; padding-bottom: 20px; }
   body.map main { padding-top: 6px; }
   body.map h1 { font-size: 24px; }
   .trail { margin: 4px 0 6px; padding-top: 3px; padding-bottom: 0; }
-  .stops { margin: 9px 0 2px; }
+  .stops { margin: 14px 0 10px; row-gap: 26px; }
   .stop .dot { width: 40px; height: 40px; }
   .stop svg { width: 21px; height: 21px; }
-  .stop:not(:first-child)::before { top: 23px; }
+  .stop:not(.row-start)::before { top: 23px; }
   .stop strong { margin-top: 3px; line-height: 1.1; }
   .stop small { line-height: 1; }
   .file { margin-top: 26px; padding: 6px 16px 10px; }
@@ -413,10 +413,10 @@ body.map .hud small { display: inline; margin-right: 6px; }
 @media (max-height: 800px) {
   body.map main { padding-top: 8px; padding-bottom: 8px; }
   .trail { margin: 6px 0; padding-top: 4px; padding-bottom: 0; }
-  .stops { margin: 11px 0 2px; }
+  .stops { margin: 14px 0 10px; row-gap: 26px; }
   .stop .dot { width: 42px; height: 42px; }
   .stop svg { width: 22px; height: 22px; }
-  .stop:not(:first-child)::before { top: 24px; }
+  .stop:not(.row-start)::before { top: 24px; }
   .stop strong { margin-top: 3px; line-height: 1.1; }
   .stop small { line-height: 1; }
   .stop .star { font-size: 13px; }
