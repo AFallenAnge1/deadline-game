@@ -9,10 +9,10 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const AREAS = [['filters', 'Filters'], ['cols', 'Columns'], ['rows', 'Rows'], ['values', 'Values']];
 
-  const blank = () => ({ made: false, rows: [], cols: [], filters: [], values: null, pick: {}, group: null, calc: null, slicers: [], timelines: [], chart: false });
+  const blank = () => ({ made: false, rows: [], cols: [], filters: [], values: null, pick: {}, group: null, calc: null, slicers: [], timelines: [], chart: false, look: {}, drill: null });
   const copy = c => ({
     made: c.made, rows: [...c.rows], cols: [...c.cols], filters: [...c.filters], values: c.values && { ...c.values }, pick: { ...c.pick },
-    group: c.group && { ...c.group }, calc: c.calc && { ...c.calc }, slicers: [...(c.slicers || [])], timelines: [...(c.timelines || [])], chart: !!c.chart
+    group: c.group && { ...c.group }, calc: c.calc && { ...c.calc }, slicers: [...(c.slicers || [])], timelines: [...(c.timelines || [])], chart: !!c.chart, look: { ...c.look }, drill: c.drill && { ...c.drill }
   });
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -58,7 +58,8 @@
     visible: Object.fromEntries(Object.entries(config.pick).map(([field, item]) => [field, [item]])),
     groups: config.group ? { [config.group.field]: [config.group.by] } : {},
     calculated: config.calc ? { [config.calc.name]: config.calc.formula } : {},
-    slicers: config.slicers || [], timelines: config.timelines || [], chart: !!config.chart
+    slicers: config.slicers || [], timelines: config.timelines || [], chart: !!config.chart,
+    chartLook: config.chart ? { type: 'column', title: '', style: 2, ...config.look } : null, drills: config.drill ? [config.drill] : []
   });
 
   /* ---------- the report ---------- */
@@ -117,9 +118,11 @@
   /* ---------- the screen ---------- */
   // The extra buttons only appear in the mission that teaches them.
   const bar = more => '<div class="xl-cfbar"><span>Insert</span><button type="button" data-t="insert">▦ PivotTable</button>'
-    + (more ? '<button type="button" data-t="slicer">Slicer</button><button type="button" data-t="timeline">Timeline</button><button type="button" data-t="pchart">PivotChart</button><button type="button" data-t="calc">Calculated Field</button>' : '') + '</div>';
+    + (more ? '<button type="button" data-t="slicer">Slicer</button><button type="button" data-t="timeline">Timeline</button><button type="button" data-t="pchart">PivotChart</button><button type="button" data-t="pctitle">Chart Title…</button><button type="button" data-t="pclabels">Data Labels</button><button type="button" data-t="pcstyle">Chart Style</button><button type="button" data-t="pcbar">Bar Chart</button><button type="button" data-t="details">Show Details…</button><button type="button" data-t="calc">Calculated Field</button>' : '') + '</div>';
 
   const dateFields = data => data.dates || [];
+  // In Excel you double-click a number; here you pick which row's records to see.
+  const detailsMenu = (data, config) => ({ custom: { title: 'Show Details for', options: items(data, config.rows[0]).map(i => ['details:' + i, i]) } });
   // Choosing which field a slicer or timeline filters.
   const choose = (data, kind) => ({ custom: { title: kind === 'slicer' ? 'Insert Slicers' : 'Insert Timelines', options: (kind === 'slicer' ? data.fields : dateFields(data)).map(f => [kind + ':' + f, f]) } });
 
@@ -137,6 +140,8 @@
         <label>Name <input data-calc="name" autocomplete="off" value="${esc(menu.name || '')}"></label>
         <label>Formula <input data-calc="formula" autocomplete="off" placeholder="=Amount-Cost" value="${esc(menu.formula || '')}"></label>
         ${button('calcok', 'OK')}</div>`;
+    } else if (menu && menu.chartTitle !== undefined) {
+      popup = `<div class="pv-menu"><strong>Chart Title</strong><input data-look="title" aria-label="Chart title" autocomplete="off" value="${esc(menu.chartTitle)}">${button('pctitleok', 'OK')}</div>`;
     } else if (menu && menu.custom) {
       popup = `<div class="pv-menu"><strong>${esc(menu.custom.title)}</strong>${menu.custom.options.map(([t, name]) => button(t, esc(name))).join('')}</div>`;
     } else if (menu) {
@@ -173,12 +178,14 @@
         return { text: text === undefined ? '' : text, classes: head && text !== undefined ? 'bold' : '' };
       }
     });
-    const only = table.filter(r => r.length === 2 && r[0] && !['Row Labels', 'Grand Total', 'Total'].includes(r[0]) && r[1] !== undefined && r[1] !== '' && !Number.isNaN(Number(String(r[1]).replace(/[,%]/g, ''))));
+    const only = table.filter(r => r.length >= 2 && r[0] && !['Row Labels', 'Grand Total', 'Total'].includes(r[0]) && r[1] !== undefined && r[1] !== '' && !Number.isNaN(Number(String(r[1]).replace(/[,%]/g, ''))));
     const boxes = [
       ...(config.slicers || []).map(f => `<div class="pv-slicer"><strong>${esc(f)}</strong>${items(data, f).slice(0, 8).map(i => `<span>${esc(i)}</span>`).join('')}</div>`),
       ...(config.timelines || []).map(f => `<div class="pv-slicer pv-timeline"><strong>${esc(f)}</strong>${MONTHS.map(m => `<span>${m}</span>`).join('')}</div>`)
     ].join('');
-    const chart = config.chart && only.length ? `<div class="pv-chart">${XQChart.drawing({ type: 'column', names: only.map(r => r[0]), numbers: only.map(r => Number(String(r[1]).replace(/[,%]/g, ''))), title: '' })}</div>` : '';
+    // With Columns in use the chart draws each row's first figure.
+    const drawn = { names: only.map(r => r[0]), numbers: only.map(r => Number(String(r[1]).replace(/[,%]/g, ''))), title: '' }, look = config.look || {};
+    const chart = config.chart && only.length ? `<div class="pv-chart${look.style ? ' alt-style' : ''}">${look.title ? `<strong>${esc(look.title)}</strong>` : ''}${XQChart.drawing({ ...drawn, type: look.type || 'column', dataLabels: !!look.dataLabels })}</div>` : '';
     const extras = boxes || chart ? `<div class="pv-slicers">${boxes}${chart}</div>` : '';
     return `<div class="pv-wrap"><div class="pv-report">${grid}${extras}</div>${pane(data, config, menu)}</div>`;
   }
@@ -227,10 +234,23 @@
     const list = dataSheet(mission, mission.rows.length);
 
     function draw() {
-      const tabs = me.config.made ? ['Report', mission.dataSheet] : [mission.dataSheet];
+      const tabs = me.config.made ? ['Report', ...(me.config.drill ? ['Detail1'] : []), mission.dataSheet] : [mission.dataSheet];
+      if (!tabs.includes(me.sheet)) me.sheet = 'Report';
       $('.xl-tabs').innerHTML = XQXl.tabs(tabs, me.sheet);
       if (me.sheet === 'Report') box.innerHTML = view(data, me.config, me.menu);
-      else {
+      else if (me.sheet === 'Detail1') {
+        const { field, item } = me.config.drill;
+        const found = data.records.filter(r => String(r[field]) === item);
+        box.innerHTML = XQXl.grid({
+          cols: list.cols, rows: Array.from({ length: found.length + 1 }, (_, i) => i + 1),
+          cell: (ref, row) => {
+            const name = data.fields[XQFormula.parseCell(ref).col - 1];
+            let text = name === undefined ? '' : row === 1 ? name : (found[row - 2] || {})[name] ?? '';
+            if (typeof text === 'number' && dateFields(data).includes(name)) text = dayOf(text).toLocaleDateString('en-US', { timeZone: 'UTC' });
+            return { text, classes: row === 1 ? 'head' : '' };
+          }
+        });
+      } else {
         box.innerHTML = XQXl.grid({
           cols: list.cols, rows: list.rows,
           cell: (ref, row) => ({ text: list.cells[ref] === undefined ? '' : list.cells[ref], classes: row === 1 && list.cells[ref] ? 'head' : '' })
@@ -287,6 +307,26 @@
         return change(next);
       }
       if (t === 'pchart') return me.config.made ? change({ ...copy(me.config), chart: true }) : draw();
+      if (t === 'pclabels' || t === 'pcstyle' || t === 'pcbar' || t === 'pctitle' || t === 'pctitleok') {
+        if (!me.config.chart) return draw();
+        if (t === 'pctitle') { me.menu = { chartTitle: me.config.look.title || '' }; return draw(); }
+        const next = copy(me.config);
+        if (t === 'pclabels') next.look.dataLabels = !next.look.dataLabels;
+        else if (t === 'pcstyle') next.look.style = next.look.style ? undefined : 3;
+        else if (t === 'pcbar') next.look.type = next.look.type === 'bar' ? undefined : 'bar';
+        else next.look.title = $('.pv-menu [data-look="title"]').value.trim();
+        for (const key of Object.keys(next.look)) if (next.look[key] === undefined) delete next.look[key];
+        return change(next);
+      }
+      if (t === 'details') {
+        if (!me.config.made || !me.config.rows.length) return draw();
+        me.menu = detailsMenu(data, me.config);
+        return draw();
+      }
+      if (t.startsWith('details:')) {
+        me.sheet = 'Detail1';
+        return change({ ...copy(me.config), drill: { field: me.config.rows[0], item: t.slice(8) } });
+      }
       if (t === 'calc') {
         if (!me.config.made) return draw();
         me.menu = { calc: true };
@@ -381,7 +421,9 @@
         ...blank(), made: true, rows: [...p.rows], cols: [...p.cols], values: p.data[0] ? { ...p.data[0] } : null,
         group: grouped ? { field: grouped, by: p.groups[grouped][0] } : null,
         calc: calculated ? { name: calculated, formula: p.calculated[calculated] } : null,
-        slicers: [...(p.slicers || [])], timelines: [...(p.timelines || [])], chart: !!p.chart
+        slicers: [...(p.slicers || [])], timelines: [...(p.timelines || [])], chart: !!p.chart,
+        look: p.chartLook ? { type: p.chartLook.type, title: p.chartLook.title, dataLabels: p.chartLook.dataLabels, style: p.chartLook.style } : {},
+        drill: (p.drills || [])[0] || null
       };
       if (config.values && config.values.show === 'normal') delete config.values.show;
       data = withCalc(base, config.calc);
@@ -455,7 +497,22 @@
         list.push(field);
       }
     }
-    if (want.chart && !config.chart) { say('Now Insert > PivotChart.', 'pchart'); config.chart = true; }
+    if (want.chart && !config.chart) { say('Now Insert > PivotChart.', 'pchart'); config.chart = true; config.look = {}; }
+    const look = want.look || {};
+    if (look.type && (config.look.type || 'column') !== look.type) { say('Change Chart Type. In Excel: click the chart, then Design > Change Chart Type > Bar.', 'pcbar'); config.look.type = look.type; }
+    if (look.title && !config.look.title) {
+      const words = `${want.value} by ${want.rows[0]}`;
+      say('Now a title. In Excel: Design > Add Chart Element > Chart Title.', 'pctitle');
+      say(`Type ${words}, then OK.`, 'pctitleok', { menu: { chartTitle: words } });
+      config.look.title = words;
+    }
+    if (look.labels && !config.look.dataLabels) { say('Press Data Labels. In Excel: Design > Add Chart Element > Data Labels.', 'pclabels'); config.look.dataLabels = true; }
+    if (look.style && [undefined, 2, 102, 201].includes(config.look.style)) { say('Pick another style. In Excel: Design > Chart Styles.', 'pcstyle'); config.look.style = 3; }
+    if (want.drill && !(config.drill && config.drill.item === want.drill.item)) {
+      say('To see the records behind a number, double-click it in Excel. Here, press Show Details.', 'details');
+      say(`Pick ${want.drill.item}. Excel puts those records on a new sheet.`, `details:${want.drill.item}`, { menu: detailsMenu(data, config) });
+      config.drill = { ...want.drill };
+    }
     say('That is the whole answer. Now close this and build it yourself.', 'area:values', { happy: true });
 
     return {

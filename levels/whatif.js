@@ -75,9 +75,31 @@
     hints: c => ['Earnings per item divided by the price.', 'Excel shows 0.4 as 40% when the box is formatted as a percent.', `=(${c.ref(0)}-${c.ref(1)})/${c.ref(0)}`]
   });
 
+  // The two loan functions the Expert exam names.
+  const loanInputs = [['Loan amount', r => r.pick([5000, 8000, 12000, 20000]), money], ['Yearly rate', r => r.pick([0.05, 0.06, 0.08]), 'inputPct']];
+  const payment = XQKit.calc({
+    inputs: [...loanInputs, ['Years', r => r.pick([2, 3, 4, 5])]],
+    answer: 'Monthly payment',
+    formula: c => `-PMT(${c.ref(1)}/12,${c.ref(2)}*12,${c.ref(0)})`,
+    parts: c => [[`${c.ref(1)}/12`, 'The rate for one month.'], [`${c.ref(2)}*12`, 'How many monthly payments.'], [c.ref(0), 'The amount borrowed.'], ['-PMT', 'PMT answers with money going out, a negative number. The minus shows it as a normal payment.']],
+    tries: c => [{ [c.ref(0)]: c.v(0) + 1000 }, { [c.ref(2)]: c.v(2) + 1 }],
+    text: c => 'What is the monthly payment on this loan? Use PMT, with the monthly rate and the number of months.',
+    hints: c => ['PMT(rate per month, number of months, amount).', 'Divide the rate by 12 and multiply the years by 12.', `=-PMT(${c.ref(1)}/12,${c.ref(2)}*12,${c.ref(0)})`]
+  });
+  const months = XQKit.calc({
+    inputs: [...loanInputs, ['Payment each month', r => r.pick([400, 500, 600]), money]],
+    answer: 'Months to repay', format: 'number',
+    formula: c => `NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`,
+    parts: c => [['NPER', 'Counts how many payments are needed.'], [`${c.ref(1)}/12`, 'The rate for one month.'], [`-${c.ref(2)}`, 'The payment, with a minus because it goes out.'], [c.ref(0), 'The amount borrowed.']],
+    tries: c => [{ [c.ref(2)]: c.v(2) + 100 }, { [c.ref(0)]: c.v(0) + 1000 }],
+    text: c => 'Paying the amount shown each month, how many months does it take to repay the loan? Use NPER.',
+    hints: c => ['NPER(rate per month, payment, amount).', 'Put a minus on the payment.', `=NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`]
+  });
+
   XQKit.level({
     id: 'whatif', topic: 'What-if analysis', icon: 'branch', title: 'What if we charge more?',
-    exams: ['MO-211'], objective: 'MO-211 · What-if analysis: scenarios, break-even and working backwards to a goal',
+    exams: ['MO-211'], objective: 'MO-211 · What-if analysis: scenarios, break-even, goals, and loan payments with PMT and NPER',
+    warmTitle: 'Warm-up: six jobs, no clock', timeLimit: 960,
     fileName: 'WhatIf-Stand', heading: 'Plan the stand', sheet: 'Stand', sheetTitle: 'Lemonade stand: what if...?',
     colWidths: [24, 16, 18, 14],
     story: {
@@ -89,10 +111,12 @@
       { title: 'Inputs and answers', text: 'Put every guess (price, cost, units) in its own cell. Every answer is a formula that points at them. Change one input and every answer follows.' },
       { title: 'Scenarios side by side', text: 'List a few guesses (worst, base, best) and copy one formula across them. Pin the inputs that do not change with $.', formula: '=($B$5-$B$6)*B10-$B$7' },
       { title: 'Break-even', text: 'The break-even point is where earnings equal costs. Fixed costs divided by what each item earns, rounded up to whole items.', formula: '=ROUNDUP(B7/(B5-B6),0)' },
-      { title: 'Goal Seek, by thinking backwards', text: 'Goal Seek (Data > What-If Analysis) hunts for the input that gives an answer you want. Often you can also turn the formula around yourself.' }
+      { title: 'Goal Seek, by thinking backwards', text: 'Goal Seek (Data > What-If Analysis) hunts for the input that gives an answer you want. Often you can also turn the formula around yourself.' },
+      { title: 'Goal Seek, step by step', text: 'Try it in real Excel: click the answer cell, then Data > What-If Analysis > Goal Seek. Set cell: the answer. To value: what you want. By changing cell: the input. Press OK.' },
+      { title: 'Loans: PMT and NPER', text: 'PMT gives the monthly payment. NPER gives how many payments are needed. Both use the rate for one month, and money you pay has a minus.', formula: '=-PMT(B6/12,B7*12,B5)        =NPER(B6/12,-B7,B5)' }
     ],
-    guided: [['What is the profit?', profit], ['Three scenarios', scenarios(['Rainy', 'Normal', 'Sunny'], [0.6, 1, 1.4])], ['Break-even point', breakEven], ['Which price hits the goal?', goalPrice]],
-    challenge: [['The plan\'s profit', profit], ['Five scenarios', scenarios(['Awful', 'Bad', 'Normal', 'Good', 'Great'], [0.4, 0.7, 1, 1.3, 1.6])], ['Break-even', breakEven], ['Profit margin', margin], ['Sales under growth', growth([0.05, 0.1, 0.15, 0.2])]],
+    guided: [['What is the profit?', profit], ['Three scenarios', scenarios(['Rainy', 'Normal', 'Sunny'], [0.6, 1, 1.4])], ['Break-even point', breakEven], ['Which price hits the goal?', goalPrice], ['The loan payment', payment], ['Months to pay it off', months]],
+    challenge: [['The plan\'s profit', profit], ['Five scenarios', scenarios(['Awful', 'Bad', 'Normal', 'Good', 'Great'], [0.4, 0.7, 1, 1.3, 1.6])], ['Break-even', breakEven], ['Profit margin', margin], ['Sales under growth', growth([0.05, 0.1, 0.15, 0.2])], ['Payment on the van', payment], ['When is it paid off?', months]],
     reactions: { win: 'Theo: "I changed one number and every answer moved. This is better than a crystal ball."', late: 'Theo: "Right, but the stand had already closed. Next summer!"', fail: 'Theo: "A couple of answers would not survive a what-if."' }
   });
 
@@ -106,15 +130,17 @@
       ['To compare guesses side by side, copy the same formula across a list of scenarios. Pin the inputs that stay the same with $.']
     ],
     practice: {
-      cols: [['A', 90], ['B', 70], ['C', 30], ['D', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8],
-      cells: { A1: 'Plan', D1: 'Answer', A2: 'Price', B2: 12, A3: 'Cost each', B3: 7, A4: 'Units', B4: 400, A5: 'Fixed costs', B5: 1000, A7: 'Profit wanted', B7: 2000, A8: 'Growth', B8: 0.1 }
+      cols: [['A', 90], ['B', 70], ['C', 30], ['D', 230]], rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+      cells: { A1: 'Plan', D1: 'Answer', A2: 'Price', B2: 12, A3: 'Cost each', B3: 7, A4: 'Units', B4: 400, A5: 'Fixed costs', B5: 1000, A7: 'Profit wanted', B7: 2000, A8: 'Growth', B8: 0.1, A10: 'Loan', B10: 12000, A11: 'Yearly rate', B11: 0.06, A12: 'Years', B12: 3, A13: 'Payment', B13: 500 }
     },
     build: [
       ['D2', '=(B2-B3)*B4-B5', 1000, 'Profit is what one item earns, times the units, minus the fixed costs. Every guess is in its own cell. Type:'],
       ['D3', '=ROUNDUP(B5/(B2-B3),0)', 200, 'Break-even: how many to sell to cover the fixed costs, rounded up to whole items. Type:'],
       ['D4', '=(B2-B3)/B2', 0.42, 'Margin is what one item earns divided by its price. 0.42 is 42 percent. Type:'],
       ['D5', '=(B7+B5)/B4+B3', 14.5, 'Which price reaches the profit you want? Work backwards. Goal Seek finds the same number by trial. Type:'],
-      ['D6', '=B4*(1+B8)', 440, 'Units after growth: now, times one plus the growth rate. Type:']
+      ['D6', '=B4*(1+B8)', 440, 'Units after growth: now, times one plus the growth rate. Type:'],
+      ['D7', '=-PMT(B11/12,B12*12,B10)', 365.06, 'PMT is the monthly payment: rate for one month, number of months, amount. The minus shows it as money you pay. Type:'],
+      ['D8', '=NPER(B11/12,-B13,B10)', 25.63, 'NPER is how many months at 500 a month. Put a minus on the payment. Type:']
     ],
     tips: [
       ['Tip: never type a guess inside a formula. Point at the cell that holds it, so you can change it later.'],

@@ -70,7 +70,7 @@
       button: 'Show me how to protect a workbook.'
     },
     lesson: [
-      { title: 'Comments and notes', text: 'Right-click a cell and choose New Note (or New Comment) to explain a number. A red corner shows which cells have one.' },
+      { title: 'Comments and notes', text: 'Right-click a cell and choose New Note (or New Comment) to explain a number. A red corner shows which cells have one. To manage comments, open Review > Show Comments: reply in the box under a comment, choose Resolve thread when it is dealt with, or Delete. Right-click a note to edit or delete it. Try this in real Excel: the game only checks that the note is there.' },
       { title: 'Lock the formulas, open the inputs', text: 'Every cell starts out locked, but that only matters once the sheet is protected. Unlock the cells people should fill in (Ctrl+1, Protection tab), then Review > Protect Sheet. A password is optional, and if you forget it, nobody can unprotect the sheet.' },
       { title: 'Protect the structure', text: 'Review > Protect Workbook with Structure ticked stops people adding, deleting, moving or renaming sheets.' },
       { title: 'Calculation options', text: 'Formulas > Calculation Options > Manual stops Excel recalculating after every edit. Press F9 to recalculate. Slow workbooks are the reason to use it.' },

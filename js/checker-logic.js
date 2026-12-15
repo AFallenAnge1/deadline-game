@@ -115,7 +115,10 @@
     if (target.spill) return listProblem(book, mission, target, cell);
 
     const want = run(mission, target, target.formula, {}).v;
-    if (!same(cell.v, want)) return `It shows ${quoted(cell.v ?? '')}, but it should show ${quoted(want)}.${nearMiss(cell.v, want)}`;
+    // NOW has moved on since the file was saved, so work their formula out again at this moment.
+    const fresh = /\bNOW\s*\(/i.test(target.formula) && run(mission, target, cell.f, {});
+    const got = fresh && !fresh.err ? fresh.v : cell.v;
+    if (!same(got, want)) return `It shows ${quoted(got ?? '')}, but it should show ${quoted(want)}.${nearMiss(got, want)}`;
 
     for (const swaps of target.tries) {
       const mine = run(mission, target, cell.f, swaps);

@@ -132,12 +132,19 @@
 
   /* ---------- walkthroughs with Pip ---------- */
   function learn(level, chapterId) {
-    const tour = XQ_TOURS[level.id];
+    const base = XQ_TOURS[level.id];
     const p = progress(level);
     p.learned = p.learned || {};
-    const id = chapterId || (tour.chapters.find(c => !p.learned[c.id]) || tour.chapters[0]).id;
+    const id = chapterId || (base.chapters.find(c => !p.learned[c.id]) || base.chapters[0]).id;
+    // Button missions build each task's walkthrough from the task itself.
+    const demos = level.guided.tasks.map((t, n) => ({ id: t.demo, title: `Task ${n + 1}: ${t.title}` })).filter(c => String(c.id).startsWith('press:'));
+    let tour = base;
+    if (id.startsWith('press:')) {
+      p.practiceSeed = p.practiceSeed || newAttempt().seed;
+      tour = XQExplain.demo(level, id, p.practiceSeed);
+    }
     show(`${steps(level, 'learn')}
-      <div class="chapters">${tour.chapters.map(c =>
+      <div class="chapters">${base.chapters.concat(demos).map(c =>
         `<button data-chapter="${c.id}" class="${c.id === id ? 'on' : ''}">${p.learned[c.id] ? '✓ ' : ''}${esc(c.title)}</button>`).join('')}</div>
       <div id="tour" class="screen"></div>`);
     document.body.classList.add('split');

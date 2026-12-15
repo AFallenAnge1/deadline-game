@@ -4,9 +4,9 @@
  *
  * target = { cell, pivot: { rows:[header], cols:[header], value: header, how: 'sum'|'count'|'average', filter?: {field, item},
  *             show?: 'percentOfTotal'|'percentOfCol'|'percentOfRow'|'runTotal', group?: {field, by: 'months'}, calc?: {name, formula},
- *             slicer?: header, timeline?: header, chart?: true } }
+ *             slicer?: header, timeline?: header, chart?: true, look?: {type?, title?, labels?, style?}, drill?: {field, item} } }
  * pivot (from the file or the pretend Excel) = { rows:[header], cols:[header], data:[{field, how, show?}], visible:{header:[items]}, source:{sheet, ref},
- *             groups?: {header:[by]}, calculated?: {name: formula}, slicers?: [header], timelines?: [header], chart?: boolean }
+ *             groups?: {header:[by]}, calculated?: {name: formula}, slicers?: [header], timelines?: [header], chart?: boolean, chartLook?: {type, title, dataLabels, style}, drills?: [{field, item}] }
  */
 (function () {
   'use strict';
@@ -63,6 +63,18 @@
     if (want.timeline && !(pivot.timelines || []).includes(want.timeline)) out.push({ kind: 'timeline', text: `This PivotTable has no timeline for ${want.timeline}. Click inside it, then Insert > Timeline, tick ${want.timeline} and press OK.` });
     if (want.chart && !pivot.chart) out.push({ kind: 'chart', text: 'There is no PivotChart for this PivotTable. Click inside it, then Insert > PivotChart and pick a column chart.' });
 
+    if (want.look && pivot.chart) {
+      const has = pivot.chartLook || {};
+      const named = { column: 'a column chart', bar: 'a bar chart', line: 'a line chart', pie: 'a pie chart' };
+      if (want.look.type && has.type !== want.look.type) out.push({ kind: 'chart', text: `The PivotChart should be ${named[want.look.type]}. Click it, then Design > Change Chart Type.` });
+      if (want.look.title && !has.title) out.push({ kind: 'chart', text: 'The PivotChart needs a title of your own: click it, then Design > Add Chart Element > Chart Title, and type one.' });
+      if (want.look.labels && !has.dataLabels) out.push({ kind: 'chart', text: 'The PivotChart shows no numbers: click it, then Design > Add Chart Element > Data Labels.' });
+      if (want.look.style && [undefined, 2, 102, 201].includes(has.style)) out.push({ kind: 'chart', text: 'The PivotChart still has its first style: click it, then pick another on Design > Chart Styles.' });
+    }
+    if (want.drill && !(pivot.drills || []).some(d => d.field === want.drill.field && d.item === want.drill.item)) {
+      out.push({ kind: 'drill', text: `There is no list of the ${want.drill.item} records yet. Double-click the ${want.drill.item} number in the PivotTable, and Excel puts the records behind it on a new sheet.` });
+    }
+
     for (const [field, items] of Object.entries(pivot.visible)) {
       if (!want.filter || field !== want.filter.field) out.push({ kind: 'extrafilter', field, text: `You filtered ${field} (showing only ${items.join(', ')}). Clear that filter: this task wants everything.` });
     }
@@ -91,14 +103,30 @@
     return scored[0] || null;
   }
 
+  // Is there a sheet holding exactly the records behind one number (what double-clicking it makes)?
+  function detailed(book, mission, drill) {
+    const key = mission.columns.find(c => c.header === drill.field).key;
+    const count = mission.rows.filter(r => r[key] === drill.item).length;
+    return Object.entries(book.sheets).some(([name, cells]) => {
+      if (name === mission.dataSheet || name === mission.taskSheet) return false;
+      const head = Object.entries(cells).find(([ref, c]) => /^[A-Z]+1$/.test(ref) && c.v === drill.field);
+      if (!head) return false;
+      const col = head[0].replace('1', '');
+      const found = Object.entries(cells).filter(([ref, c]) => ref.replace(/\d+/, '') === col && ref !== head[0] && c.v !== undefined && c.v !== '');
+      return found.length === count && found.every(([, c]) => c.v === drill.item);
+    });
+  }
+
   function check(book, mission) {
     // The same sheet and record checks as the other missions.
     const basic = XQCheckers.sumifs.check(book, mission, () => []);
     if (basic.fatal) return basic;
     const full = { ...mission, allTargets: mission.allTargets || mission.tasks.flatMap(t => t.targets) };
+    const drilled = full.allTargets.map(t => t.pivot && t.pivot.drill).filter(d => d && detailed(book, full, d));
+    const seen = { ...book, pivots: (book.pivots || []).map(p => ({ ...p, drills: [...(p.drills || []), ...drilled] })) };
     return {
       tasks: mission.tasks.map(task => {
-        const found = closest(book, full, task.targets[0]);
+        const found = closest(seen, full, task.targets[0]);
         const text = !found
           ? 'No PivotTable for this task yet. Make a new one: click inside the list, then Insert > PivotTable > New Worksheet.'
           : (found.wrong[0] && found.wrong[0].text);

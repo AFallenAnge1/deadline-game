@@ -13,6 +13,11 @@
   };
   const WORDS = { 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten' };
 
+  // These work by buttons, so "Watch Pip" clicks through each task (XQExplain.demo builds it).
+  for (const level of window.XQ_LEVELS) {
+    if (['datafeatures', 'wbsafety', 'pivotplus', 'chartplus'].includes(level.id)) level.guided.tasks.forEach(t => { t.demo = 'press:' + t.id; });
+  }
+
   for (const level of window.XQ_LEVELS) {
     const picks = EXTRA[level.id];
     if (!picks) continue;

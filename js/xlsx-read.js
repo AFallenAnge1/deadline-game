@@ -299,7 +299,7 @@
   }
 
   // Built-in number formats the file refers to by number only.
-  const BUILTIN = { 5: '$#,##0', 6: '$#,##0', 7: '$#,##0.00', 8: '$#,##0.00', 9: '0%', 10: '0.00%', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 22: 'm/d/yyyy h:mm', 42: '$ #,##0', 44: '$ #,##0.00' };
+  const BUILTIN = { 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 5:'$#,##0', 6: '$#,##0', 7: '$#,##0.00', 8: '$#,##0.00', 9: '0%', 10: '0.00%', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 22: 'm/d/yyyy h:mm', 42: '$ #,##0', 44: '$ #,##0.00' };
 
   // One look for each style number a cell can carry.
   // Links on cells, and how the sheet is being looked at.
@@ -498,7 +498,10 @@
         for (const p of book.pivots) if (p.name === link.getAttribute('name')) (slicer ? p.slicers : p.timelines).push(field);
       }
     }
-    for (const p of book.pivots) p.chart = book.charts.some(c => c.pivot && c.pivot === p.name);
+    for (const p of book.pivots) {
+      p.chartLook = book.charts.find(c => c.pivot && c.pivot === p.name) || null;
+      p.chart = !!p.chartLook;
+    }
     // A PivotTable built on a Table names the Table instead of its cells.
     for (const p of book.pivots) {
       const table = p.source && p.source.name && book.tables[p.source.name.toUpperCase()];

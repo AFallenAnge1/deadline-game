@@ -61,7 +61,9 @@
       { title: 'Slicers and timelines', text: 'A slicer is a set of buttons that filters the PivotTable. A timeline does the same for dates. Insert > Slicer or Insert > Timeline.' },
       { title: 'Grouping', text: 'Right-click a date in the PivotTable, choose Group, and pick Months. Hundreds of dates become twelve rows.' },
       { title: 'Calculated fields', text: 'Need a figure that is not in the list, like profit? PivotTable Analyze > Fields, Items & Sets > Calculated Field, and type =Amount-Cost.' },
-      { title: 'PivotCharts', text: 'Click inside the PivotTable and choose Insert > PivotChart. The chart follows the PivotTable as it changes.' }
+      { title: 'PivotCharts', text: 'Click inside the PivotTable and choose Insert > PivotChart. The chart follows the PivotTable as it changes.' },
+      { title: 'Finish the PivotChart', text: 'Click the chart, then use the Design tab: Add Chart Element for a title and data labels, Change Chart Type, and Chart Styles.' },
+      { title: 'Drill down', text: 'Double-click any number in a PivotTable and Excel lists the records behind it on a new sheet.' }
     ],
 
     data: {
@@ -79,7 +81,7 @@
 
     guided: {
       sheetName: 'Warm-up',
-      sheetTitle: 'Warm-up: three PivotTables, no clock',
+      sheetTitle: 'Warm-up: six PivotTables, no clock',
       colWidths: [110],
       tasks: [
         task('g1', 'Share of the total', 1, ({ top }) => ({
@@ -96,13 +98,28 @@
           ...pivot(top, 'Show the total Cost for each Region, with a PivotChart beside it.', ['Region'], 'Cost', 'sum', { chart: true }),
           steps: [NEW, 'Drag Region into Rows and Cost into Values.', 'Click inside the PivotTable, then Insert > PivotChart, and pick a column chart.'],
           hints: ['The chart is made from the PivotTable.', 'Insert > PivotChart.']
+        })),
+        task('g4', 'Finish the PivotChart', 4, ({ top }) => ({
+          ...pivot(top, 'Show the total Cost for each Product, with a PivotChart that has a title of your own and data labels.', ['Product'], 'Cost', 'sum', { chart: true, look: { title: true, labels: true } }),
+          steps: [NEW, 'Drag Product into Rows and Cost into Values.', 'Insert > PivotChart and pick a column chart.', 'Design > Add Chart Element: give it a Chart Title, then Data Labels.'],
+          hints: ['A chart is not finished until it says what it shows.', 'Design > Add Chart Element > Chart Title, and Data Labels.']
+        })),
+        task('g5', 'Change its look', 5, ({ top }) => ({
+          ...pivot(top, 'Show the total Amount with Region down the side and Product across the top, as a PivotChart made of bars, in a different chart style.', ['Region'], 'Amount', 'sum', { cols: ['Product'], chart: true, look: { type: 'bar', style: true } }),
+          steps: [NEW, 'Drag Region into Rows, Product into Columns and Amount into Values.', 'Insert > PivotChart and pick a bar chart.', 'Click the chart, then pick another style on Design > Chart Styles.'],
+          hints: ['Bars lie sideways.', 'Change Chart Type > Bar, then Design > Chart Styles.']
+        })),
+        task('g6', 'Behind the number', 6, ({ top }) => ({
+          ...pivot(top, 'Count the orders for each Region, then get the list of the North orders behind that number.', ['Region'], 'Order', 'count', { drill: { field: 'Region', item: 'North' } }),
+          steps: [NEW, 'Drag Region into Rows and Order into Values, then set it to Count.', 'Double-click the North number. The records appear on a new sheet.'],
+          hints: ['A PivotTable number can show what it is made of.', 'Double-click the North number.']
         }))
       ]
     },
 
     challenge: {
-      timeLimit: 840,
-      heading: 'Four answers for the board',
+      timeLimit: 1200,
+      heading: 'Six answers for the board',
       sheetName: 'Board Questions',
       sheetTitle: 'Board Questions: one PivotTable each',
       colWidths: [110],
@@ -122,6 +139,14 @@
         task('c4', 'Click by region and by date', 4, ({ top }) => ({
           ...pivot(top, 'Show the total Amount for each Region, with a slicer on Product and a timeline on Date.', ['Region'], 'Amount', 'sum', { slicer: 'Product', timeline: 'Date' }),
           hints: ['Two ways to filter at once.', 'Insert > Slicer for Product, Insert > Timeline for Date.']
+        })),
+        task('c5', 'A chart for the wall', 5, ({ top }) => ({
+          ...pivot(top, 'Show the total Cost for each Region as a PivotChart made of bars, with a title, data labels and a different chart style.', ['Region'], 'Cost', 'sum', { chart: true, look: { type: 'bar', title: true, labels: true, style: true } }),
+          hints: ['Four things on one chart.', 'Bar chart, then Design > Add Chart Element and Chart Styles.']
+        })),
+        task('c6', 'Which desk orders?', 6, ({ top }) => ({
+          ...pivot(top, 'Count the orders for each Product, then get the list of the Desk orders behind that number.', ['Product'], 'Order', 'count', { drill: { field: 'Product', item: 'Desk' } }),
+          hints: ['Count first, then open the number.', 'Double-click the Desk number.']
         }))
       ]
     },

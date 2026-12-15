@@ -80,7 +80,8 @@
       { title: 'Spot the repeats', text: 'COUNTIF counts how often a value shows up. More than 1 means a repeat.', formula: '=IF(COUNTIF($A$6:$A$12,A6)>1,"Repeat","Once")' },
       { title: 'Check what was typed', text: 'Data validation stops bad entries. A formula can check them too: AND tests that both limits are respected.', example: '=IF(AND(B6>=1,B6<=10),"OK","Check")' },
       { title: 'Split text apart', text: 'FIND says where a character is. LEFT, RIGHT and MID cut text around it. This is what Flash Fill does for you, as a formula that keeps working.', example: '=LEFT(A6,FIND(" ",A6)-1)' },
-      { title: 'Subtotals', text: 'SUMIF adds only the rows of one group. Lock the ranges with $ so they stay put when copied.', formula: '=SUMIF($A$6:$A$11,A6,$B$6:$B$11)' }
+      { title: 'Subtotals', text: 'SUMIF adds only the rows of one group. Lock the ranges with $ so they stay put when copied.', formula: '=SUMIF($A$6:$A$11,A6,$B$6:$B$11)' },
+      { title: 'Flash Fill', text: 'Try it in real Excel: next to a list of full names, type the first name by hand, click the cell below, and press Ctrl+E. Excel copies the pattern down. It gives plain values, so it does not update if the names change.' }
     ],
     guided: [['Find the repeats', table(6)], ['Check the entries', between('Guests', 1, 10, [3, 11, 0, 10, 7])], ['First names', firstNames], ['Total for each region', subtotals(6)]],
     challenge: [['Repeated orders', table(8)], ['Ages that make sense', between('Age', 18, 65, [17, 18, 40, 65, 66, 29])], ['Last names', lastNames], ['Email domains', domains], ['Sales by region', subtotals(8)]],

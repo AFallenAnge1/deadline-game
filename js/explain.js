@@ -303,5 +303,25 @@
     });
   }
 
-  window.XQExplain = { open, lesson, ideal, firstProblem, skillOf, teacher };
+  // "Watch Pip do it" for a button task: the mistake walkthrough's steps, done click by click.
+  function demo(level, id, seed) {
+    const mission = XQMission.create(level, 'guided', seed);
+    const index = mission.tasks.findIndex(t => t.demo === id);
+    const task = mission.tasks[index], target = task.targets[0];
+    const empty = { charts: [], pivots: [], sheets: { [mission.taskSheet]: {} } };
+    const tour = teacher(skillOf(mission, target)).lesson(mission, empty, target, '', level.guided.colWidths);
+    const chapter = tour.chapters[0], steps = chapter.steps;
+    chapter.id = id;
+    chapter.title = `Task ${index + 1}: ${task.title}`;
+    steps[0].say = `Pip here! Watch me do Task ${index + 1}: ${task.title}. Then you do it.`;
+    steps[steps.length - 1].say = `That is it. Now you try Task ${index + 1}.`;
+    steps.forEach((step, i) => {
+      if (!i || i === steps.length - 1 || !step.point) return;
+      const range = String((steps[i + 1].show || {}).range || '').split(':');
+      step.do = step.point.startsWith('cell:') && range.length === 2 && range[0] !== range[1] ? { drag: range } : { click: step.point };
+    });
+    return tour;
+  }
+
+  window.XQExplain = { open, lesson, ideal, firstProblem, skillOf, teacher, demo };
 })();
