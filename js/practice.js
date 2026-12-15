@@ -596,6 +596,7 @@
   function stop() {
     if (!live) return;
     document.removeEventListener('pointerup', live.onUp);
+    document.removeEventListener('pointercancel', live.onCancel);
     live = null;
   }
 
@@ -783,7 +784,7 @@
       if (wrong.length && !quiet && options.onMiss) options.onMiss();
       if (!wrong.length) {
         const typedOnly = task.targets.every(t => t.kind === 'type' || t.kind === 'text');
-        return tell(typedOnly ? `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Keep going: the other yellow boxes are still empty.` : `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Now copy it into the other yellow cells.`, true);
+        return tell(typedOnly ? `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Keep going: the other yellow boxes are still empty.` : `✓ ${esc(filled.map(t => t.cell).join(', '))} is right. Now copy it: click ${esc(filled[0].cell)} again, then drag the little green square in its corner down over the other yellow cells.`, true);
       }
       tell(wrong.slice(0, 2).map(s => `<div><code>${esc(s.cells.join(', '))}</code> ${esc(s.text)}</div>`).join(''));
       const why = $('.try-why');
@@ -853,11 +854,24 @@
       const hit = e.target.closest('[data-t]');
       e.preventDefault();
       input.focus({ preventScroll: true });
+      // Touch screens keep sending events to the spot first touched; let them follow the finger instead.
+      if (e.target.releasePointerCapture) { try { e.target.releasePointerCapture(e.pointerId); } catch (err) { /* nothing held */ } }
+      // The fill square is tiny: a press close to it counts as grabbing it, even a little outside its cell.
+      const square = box.querySelector('[data-t="handle"]');
+      if (square) {
+        const r = square.getBoundingClientRect();
+        if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) <= 18) { me.drag = { fill: true, from: me.selected, to: me.selected, sheet: me.view }; return; }
+      }
       if (!hit) return;
       if (hit.dataset.t === 'handle') { me.drag = { fill: true, from: me.selected, to: me.selected, sheet: me.view }; return; }
       if (!hit.dataset.t.startsWith('cell:')) return;
       const ref = hit.dataset.t.slice(5);
-      if (wantsReference()) { me.drag = { point: true, from: ref, to: ref, sheet: me.view }; return redraw(); }
+      if (wantsReference()) {
+        me.drag = { point: true, from: ref, to: ref, sheet: me.view };
+        if (!me.toldPoint) { me.toldPoint = true; tell('You are writing a formula, so clicking a cell adds it to the formula. Press Enter to finish, then click where you want to go.'); }
+        return redraw();
+      }
+      me.toldPoint = false;
       if (me.editing && !commit(false)) return;
       me.returnCol = null;
       if (me.view === mission.taskSheet) select(ref);
@@ -891,6 +905,9 @@
       redraw();
       judge();
     };
+    // If the browser cancels a drag (a touch screen starting to scroll, say), do not stay stuck in it.
+    me.onCancel = () => { if (me.drag) { me.drag = null; redraw(); } };
+    document.addEventListener('pointercancel', me.onCancel);
     document.addEventListener('pointerup', me.onUp);
 
     $('.xl-tabs').addEventListener('mousedown', e => e.preventDefault());

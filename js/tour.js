@@ -32,6 +32,7 @@
     if (!session) return;
     document.removeEventListener('keydown', session.onKey, true);
     document.removeEventListener('pointerup', session.onUp);
+    document.removeEventListener('pointercancel', session.onCancel);
     window.removeEventListener('resize', session.onResize);
     clearTimeout(session.timer);
     clearTimeout(session.walkTimer);
@@ -406,10 +407,28 @@
       if (hit && hit.dataset.t === d.click) succeed();
       else oops('Not that one. Click the glowing spot.');
     });
+    // A mouse press counts straight away, so one click is enough even if the hand moves a little before letting go.
+    screen.addEventListener('pointerdown', e => {
+      const d = current().do;
+      if (!d || !d.click || session.busy || e.pointerType === 'touch') return;
+      const hit = e.target.closest('[data-t]');
+      if (hit && hit.dataset.t === d.click) succeed();
+    });
     screen.addEventListener('pointerdown', e => {
       const d = current().do || {};
       const hit = e.target.closest('[data-t]');
-      if (e.target.dataset.t === 'handle') { session.dragging = true; e.preventDefault(); }
+      // Touch screens keep sending events to the spot first touched; let them follow the finger instead.
+      if (e.target.releasePointerCapture) { try { e.target.releasePointerCapture(e.pointerId); } catch (err) { /* nothing held */ } }
+      if (d.fill && !session.busy) {
+        // The fill square is tiny: anything pressed close to it counts, and a miss is explained.
+        const square = screen.querySelector('[data-t="handle"]');
+        const box = square && square.getBoundingClientRect();
+        const near = box && Math.hypot(e.clientX - (box.left + box.width / 2), e.clientY - (box.top + box.height / 2)) <= 22;
+        e.preventDefault();
+        if (near) session.dragging = true;
+        else if (!session.dragging) oops('Press and HOLD on the small green square in the corner of the glowing cell, then drag.');
+      }
+      else if (e.target.dataset.t === 'handle') { session.dragging = true; e.preventDefault(); }
       else if (d.move && !session.busy) {
         e.preventDefault();
         if (hit && hit.dataset.t === d.move[0]) session.dragging = true;
@@ -460,9 +479,17 @@
       parts.push(e.key === 'ArrowDown' ? '↓' : (e.key.length === 1 ? e.key.toUpperCase() : e.key));
       if (parts.join('+') === d.key) { e.preventDefault(); e.stopPropagation(); succeed(); }
     };
+    // If the browser cancels a drag (a touch screen starting to scroll, say), do not stay stuck in it.
+    session.onCancel = () => {
+      if (!session.dragging) return;
+      session.dragging = false;
+      screen.querySelectorAll('td.range').forEach(td => td.classList.remove('range'));
+      oops('That drag was interrupted. Try again: press, hold, drag, let go.');
+    };
     session.onResize = walk;
     document.addEventListener('keydown', session.onKey, true);
     document.addEventListener('pointerup', session.onUp);
+    document.addEventListener('pointercancel', session.onCancel);
     window.addEventListener('resize', session.onResize);
 
     container.addEventListener('click', e => {
