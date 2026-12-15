@@ -55,5 +55,23 @@
     return `<table>${head}${body}</table>`;
   }
 
-  window.XQXl = { frame, grid, tabs };
+  /*
+   * paint(box, html) puts a grid into its scrolling box. Rebuilding the whole grid on every click empties the box for a
+   * moment, and some browsers send the sheet back to row 1 when that happens, so only the cells that changed are swapped.
+   */
+  function paint(box, html) {
+    const old = box.querySelector('table');
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    const fresh = holder.firstElementChild;
+    if (!old || !fresh || old.rows.length !== fresh.rows.length) { box.innerHTML = html; return; }
+    const mine = Array.from(old.rows), theirs = Array.from(fresh.rows);
+    theirs.forEach((row, i) => {
+      const cells = Array.from(row.cells), had = Array.from(mine[i].cells);
+      if (cells.length !== had.length || mine[i].className !== row.className) { mine[i].replaceWith(row); return; }
+      cells.forEach((cell, j) => { if (had[j].outerHTML !== cell.outerHTML) had[j].replaceWith(cell); });
+    });
+  }
+
+  window.XQXl = { frame, grid, tabs, paint };
 })();

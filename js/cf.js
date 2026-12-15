@@ -133,7 +133,7 @@
       const at = [box.scrollTop, box.scrollLeft];
       const look = paint(rules, cells, sheet);
       const picked = cellsOf(blockOf(me.from, me.to));
-      box.innerHTML = XQXl.grid({
+      XQXl.paint(box, XQXl.grid({
         cols, rows,
         cell: ref => {
           const c = cells[ref];
@@ -146,7 +146,7 @@
           ].filter(Boolean).join(' ');
           return { text: c ? XQPractice.display(style, c) : '', classes, extra: (look[ref] || {}).extra };
         }
-      });
+      }));
       [box.scrollTop, box.scrollLeft] = at;
       $('.xl-name').textContent = blockOf(me.from, me.to);
       $('.xl-formula').textContent = String((cells[me.from] || {}).v ?? '');

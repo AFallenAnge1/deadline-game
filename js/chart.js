@@ -234,7 +234,7 @@
     function draw() {
       const at = [grid.scrollTop, grid.scrollLeft];
       const a = F.parseCell(me.from), b = F.parseCell(me.to);
-      grid.innerHTML = XQXl.grid({
+      XQXl.paint(grid, XQXl.grid({
         cols: widths(options.columns),
         rows: Array.from({ length: lastRow(cells) }, (_, i) => i + 1),
         cell: ref => {
@@ -248,7 +248,7 @@
           ].filter(Boolean).join(' ');
           return { text: c ? XQPractice.display(c.s, c) : '', classes };
         }
-      });
+      }));
       [grid.scrollTop, grid.scrollLeft] = at;
       $('.xl-name').textContent = me.from === me.to ? me.from : `${me.from}:${me.to}`;
       const old = xl.querySelector('.xl-chart');

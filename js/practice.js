@@ -663,7 +663,7 @@
       const rows = Array.from({ length: lastRow[view] }, (_, i) => i + 1);
       const block = me.drag && me.drag.sheet === view ? me.drag : (me.pending && me.pending.sheet === view ? me.pending : null);
       const spilled = spills(sheets, view);
-      box.innerHTML = XQXl.grid({
+      XQXl.paint(box, XQXl.grid({
         cols, rows,
         cell: ref => {
           const c = sheets[view][ref];
@@ -686,7 +686,7 @@
           const extra = selected && !me.editing && content(ref) !== '' ? '<span class="handle" data-t="handle"></span>' : '';
           return { text, classes, extra };
         }
-      });
+      }));
       $('.xl-name').textContent = me.editing || (onTask ? me.selected : '');
       $('.xl-tabs').innerHTML = XQXl.tabs(Object.keys(sheets), view);
     }
@@ -718,11 +718,39 @@
       bar.innerHTML = `${name}(${PARTS[name].map((part, i) => i === now ? `<b>${part}</b>` : part).join(', ')})`;
     }
 
+    let want = [0, 0], settling = 0, redraws = 0;
     function redraw() {
-      const at = [box.scrollTop, box.scrollLeft];
+      // While a lost position is still being put back, keep aiming at the position before it was lost.
+      if (!settling) want = [box.scrollTop, box.scrollLeft];
       draw();
-      [box.scrollTop, box.scrollLeft] = at;
+      const put = () => { box.scrollTop = want[0]; box.scrollLeft = want[1]; };
+      const lost = () => Math.abs(box.scrollTop - want[0]) > 1 || Math.abs(box.scrollLeft - want[1]) > 1;
+      put();
+      // Some browsers drop the scroll position a moment after the grid is rebuilt, which sends the sheet back to row 1.
+      // Check over the next two frames and put it back, so the cells being worked on never leave the screen.
+      if (want[0] > 0 || want[1] > 0) {
+        const token = settling = ++redraws;
+        const check = left => requestAnimationFrame(() => {
+          if (lost()) put();
+          if (left && token === redraws) check(left - 1);
+          else if (token === redraws) settling = 0;
+        });
+        check(2);
+      } else settling = 0;
       tip();
+    }
+
+    // As in Excel, moving to a cell brings it into view if it is off screen or hidden under the headings.
+    function showCell(ref) {
+      const cell = box.querySelector(`[data-t="cell:${ref}"]`), corner = box.querySelector('th.corner');
+      if (!cell) return;
+      const view = box.getBoundingClientRect(), r = cell.getBoundingClientRect();
+      const top = view.top + (corner ? corner.offsetHeight : 0), left = view.left + (corner ? corner.offsetWidth : 0);
+      if (r.top < top) box.scrollTop -= top - r.top;
+      else if (r.bottom > view.bottom) box.scrollTop += r.bottom - view.bottom;
+      if (r.left < left) box.scrollLeft -= left - r.left;
+      else if (r.right > view.right) box.scrollLeft += r.right - view.right;
+      want = [box.scrollTop, box.scrollLeft];
     }
 
     function select(ref) {
@@ -731,6 +759,7 @@
       me.pending = null;
       input.value = content(ref);
       redraw();
+      showCell(ref);
       input.focus({ preventScroll: true });
       input.select();
     }
