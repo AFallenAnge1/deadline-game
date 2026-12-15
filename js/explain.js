@@ -294,9 +294,11 @@
     dialog.addEventListener('close', () => { XQTour.stop(); dialog.remove(); });
     dialog.querySelector('.explain-close').addEventListener('click', () => dialog.close());
     dialog.showModal();
+    const tour = teacher(skillOf(mission, problem.target)).lesson(mission, book, problem.target, problem.issue, columns);
+    tour.chapters[0].goal = task.text;
     XQTour.start({
       container: dialog.querySelector('.screen'),
-      tour: teacher(skillOf(mission, problem.target)).lesson(mission, book, problem.target, problem.issue, columns),
+      tour,
       chapterId: 'help',
       doneLabel: 'Let me fix it',
       onDone: () => dialog.close()
@@ -313,6 +315,7 @@
     const chapter = tour.chapters[0], steps = chapter.steps;
     chapter.id = id;
     chapter.title = `Task ${index + 1}: ${task.title}`;
+    chapter.goal = task.text;
     steps[0].say = `Pip here! Watch me do Task ${index + 1}: ${task.title}. Then you do it.`;
     steps[steps.length - 1].say = `That is it. Now you try Task ${index + 1}.`;
     steps.forEach((step, i) => {

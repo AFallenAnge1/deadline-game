@@ -264,6 +264,7 @@
         <button class="link pip-voice-open">⚙ Change voice</button>
         <button class="link pip-voice"></button>
         <div class="pip-voice-panel" hidden></div>
+        <p class="pip-goal" hidden></p>
         <p class="pip-say" aria-live="polite"></p>
         <div class="pip-controls"></div>
         <p class="pip-note" aria-live="polite"></p>
@@ -334,6 +335,9 @@
       const step = current();
       draw(stateAt(chapter, index).state);
       $('.pip-count').textContent = `${chapter.title} · step ${index + 1} of ${chapter.steps.length}`;
+      const goal = step.goal || chapter.goal;
+      $('.pip-goal').hidden = !goal;
+      $('.pip-goal').innerHTML = goal ? '<strong>Your task:</strong> ' + rich(goal) : '';
       $('.pip-say').innerHTML = rich(step.say);
       $('.pip-controls').innerHTML = controlsHtml(step);
       $('.pip-note').textContent = '';
