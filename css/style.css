@@ -32,6 +32,7 @@ button { font: inherit; cursor: pointer; padding: 9px 18px; border-radius: 8px; 
 button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 button.primary { background: var(--note); font-weight: 700; }
 button.link { border: 0; box-shadow: none; background: none; color: var(--green); text-decoration: underline; padding: 0; }
+label.link { color: var(--green); text-decoration: underline; cursor: pointer; }
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0; align-items: center; }
 
@@ -389,8 +390,9 @@ body.map main { max-width: 980px; padding-top: 14px; padding-bottom: 20px; }
 }
 
 /* ---------- pick a path ---------- */
-.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
-@media (max-width: 720px) { .paths { grid-template-columns: 1fr; } }
+.paths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+@media (max-width: 900px) { .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .paths { grid-template-columns: 1fr; } }
 .path { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 18px; border-radius: 16px; box-shadow: 0 6px 0 var(--ink); transition: transform .18s; }
 .path:hover { transform: translateY(-5px) rotate(-.6deg); background: #fffdf2; }
 .path .dot { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--ink); background: var(--note); }

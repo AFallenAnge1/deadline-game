@@ -97,7 +97,7 @@
     colWidths: [24, 16, 16, 30],
     story: {
       from: 'Dana, Exam coach',
-      messages: ['Now the harder one. Lookups, nested decisions, conditional totals, error handling, text surgery.', 'Same rules as the Associate round: original tasks, formulas that point, nothing typed in.', 'If you can pass this, you can walk into the real exam calmly.'],
+      messages: ['Now the harder one. Lookups, nested decisions, conditional totals, error handling, text surgery.', 'Same rules as the Associate round: original tasks, formulas that point, nothing typed in.', 'This round is formulas only. The practice exam under the map covers the rest of the exam.'],
       button: 'Show me how to sit it.'
     },
     lesson: [
@@ -108,7 +108,7 @@
     ],
     guided: [['Find the price', lookup], ['Grade the scores', grade], ['Tame the errors', perUnit]],
     challenge: [['Find the price', lookup], ['Grade the scores', grade], ['Sales by region and product', sumifs], ['Cost per unit', perUnit], ['Usernames', user], ['Price with tax', withTax], ['Team averages', groupAvg]],
-    reactions: { win: 'Dana: "Expert-level work. Book the real exam while it is fresh."', late: 'Dana: "All correct, but too slow. Do the quick ones first."', fail: 'Dana: "Not yet. The edge cases are where the marks hide."' }
+    reactions: { win: 'Dana: "Strong formulas. Now sit the full practice exam."', late: 'Dana: "All correct, but too slow. Do the quick ones first."', fail: 'Dana: "Not yet. The edge cases are where the marks hide."' }
   });
 
   XQKit.tour('mock211', {

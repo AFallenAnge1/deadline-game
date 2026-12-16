@@ -33,5 +33,16 @@ window.XQ_TRACKS = [
       { name: 'Money skills', stops: ['sumifs', 'xlookup', 'budget', 'loans', 'npv', 'whatif'] },
       { name: 'Analyst skills', stops: ['text', 'pivot', 'pivotplus', 'charts', 'forecast', 'dashboard', 'model', 'powerbi'] }
     ]
+  },
+  {
+    id: 'work',
+    name: 'Excel at work',
+    tagline: 'Real jobs, real spreadsheets. Do Learn Excel first.',
+    finish: 'Finish line: handle the spreadsheet work of eight different jobs. A few tasks need Microsoft 365 or Excel 2021 or newer.',
+    icon: 'sheet',
+    sections: [
+      { name: 'Money and operations', stops: ['rolefinance', 'roleaccounting', 'rolesupply', 'rolegov'] },
+      { name: 'People, sales and product', stops: ['roleadmin', 'rolehr', 'rolesales', 'roleproduct'] }
+    ]
   }
 ];

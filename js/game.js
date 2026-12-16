@@ -61,8 +61,29 @@
     skillsOf: level => XQReview.summary(save, level),
     warning: canSave ? '' : '<p class="warn">This browser is blocking storage, so progress will not be saved.</p>'
   });
-  const finePrint = `<p class="fine">Exam labels follow the skills outlines published for MO-210 and MO-211. These are original practice tasks, not exam questions, and this game is not affiliated with Microsoft. <button class="link" id="reset">Erase my progress</button></p>`;
+  const finePrint = `<p class="fine">Exam labels follow the skills outlines published for MO-210 and MO-211. These are original practice tasks, not exam questions, and this game is not affiliated with Microsoft. <button class="link" id="backup">Save my progress to a file</button> · <label class="link restore">Restore from a file<input type="file" id="restore" accept=".json" hidden></label> · <button class="link" id="reset">Erase my progress</button></p>`;
   function wireReset(again) {
+    // Progress lives in this browser only, and a work computer may clear it, so it can be saved to a file and brought back.
+    on('#backup', 'click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' }));
+      a.download = `deadline-progress-${XQReview.today()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    on('#restore', 'change', input => {
+      const file = input.files[0];
+      if (!file) return;
+      file.text().then(text => {
+        let stored = null;
+        try { stored = JSON.parse(text); } catch (e) { /* not a progress file */ }
+        if (!stored || !stored.levels || typeof stored.levels !== 'object') return alert('That is not a Deadline progress file.');
+        if (!confirm('Replace the progress in this browser with the progress in this file?')) return;
+        save = { streak: 0, bestStreak: 0, review: {}, ...stored };
+        persist();
+        again();
+      });
+    });
     on('#reset', 'click', () => {
       if (!confirm('Erase all points, stars and streaks saved in this browser?')) return;
       save = { streak: 0, bestStreak: 0, levels: {}, review: {} };
@@ -318,7 +339,7 @@
         <div><strong>1.</strong> <button class="primary" id="download">${timed && !started ? 'Download and start the clock' : 'Download workbook'}</button>
           <small>${esc(mission.fileName)}</small>
           ${mission.extraFile ? `<button id="extra">Download ${esc(mission.extraFile.name)}</button>` : ''}</div>
-        <div><strong>2.</strong> Open it in Excel. If a yellow bar appears, click <em>Enable Editing</em>. ${['format', 'list', 'data', 'page', 'layout', 'names', 'tables2', 'charts2', 'inspect', 'moving', 'finishing'].includes(level.checker) ? 'Do the tasks' : 'Fill the yellow cells'} and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
+        <div><strong>2.</strong> Open it in Excel. (Can't find it? Press <kbd>Ctrl</kbd>+<kbd>J</kbd> in your browser, or look in your Downloads folder.) If a yellow bar appears, click <em>Enable Editing</em>. ${['format', 'list', 'data', 'page', 'layout', 'names', 'tables2', 'charts2', 'inspect', 'moving', 'finishing'].includes(level.checker) ? 'Do the tasks' : 'Fill the yellow cells'} and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
         <div><strong>3.</strong> <label class="drop" id="drop">Drop your saved workbook here, or click to choose it
           <input type="file" id="upload" accept=".xlsx,.xlsm"></label>
           <small>Your file is read inside this browser. It is never sent anywhere.</small></div>

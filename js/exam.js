@@ -14,7 +14,7 @@
     },
     {
       id: 'mo211', track: 'mos', code: 'MO-211', title: 'Practice exam: Expert', minutes: 50,
-      pools: [['wbsafety', 'datatools'], ['condformat', 'datafeatures'], ['sumifs', 'xlookup', 'dates', 'whatif'], ['sumifs', 'xlookup', 'dates', 'whatif'], ['pivot', 'pivotplus'], ['advcharts', 'chartplus']]
+      pools: [['wbsafety'], ['condformat', 'datafeatures', 'subtotals'], ['condformat', 'datafeatures', 'subtotals'], ['sumifs', 'logic2', 'smart', 'dates', 'whatif', 'datatools'], ['xlookup', 'lookups', 'arrays'], ['pivot', 'pivotplus', 'advcharts', 'chartplus']]
     }
   ];
 
@@ -22,6 +22,8 @@
   const newSeed = () => 1000 + Math.floor(Math.random() * 9000);
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const levelOf = id => XQ_LEVELS.find(l => l.id === id);
+  // The real exam describes the result wanted, not the command, so the practice exam drops "Use SORT" and the like.
+  const asExam = text => text.replace(/,? (?:using|with) (?:a )?[A-Z]{3,}(?![A-Za-z])(?=[.:])/g, '').replace(/ ?Use (?:a nested )?[A-Z]{2,}\./g, '');
   const missionOf = project => XQMission.create(levelOf(project.level), 'challenge', project.seed);
   const left = (exam, state) => Math.max(0, exam.minutes * 60 - Math.floor((Date.now() - state.startedAt) / 1000));
 
@@ -108,7 +110,7 @@
         return `<section class="card task ${project.marks ? 'pass' : ''}">
           <h3><span class="badge">${i + 1}</span> Project ${i + 1}: ${esc(level.story.from.split(',')[0])}'s file <small>${project.marks ? 'uploaded' : 'not uploaded yet'}</small></h3>
           <p>${esc(level.note || 'Fill the yellow cells with formulas. Save (Ctrl+S), then upload.')}</p>
-          <ol>${mission.tasks.map(t => `<li>${esc(t.text)}</li>`).join('')}</ol>
+          <ol>${mission.tasks.map(t => `<li>${esc(asExam(t.text))}</li>`).join('')}</ol>
           <p><button data-get="${i}">Download workbook</button>
             ${mission.extraFile ? `<button data-extra="${i}">Download ${esc(mission.extraFile.name)}</button>` : ''}
             <label class="drop">${project.marks ? 'Upload again' : 'Upload your saved workbook'}<input type="file" data-send="${i}" accept=".xlsx,.xlsm"></label></p>
