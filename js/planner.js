@@ -445,45 +445,45 @@
   const chips = list => `<div class="plan-chips">${list.map(([label, say]) =>
     `<button type="button" class="plan-chip" data-say="${esc(say)}">${esc(label)}</button>`).join('')}</div>`;
 
-  function card(save) {
+  // The finished plan, or null while there is none.
+  function current(save) {
     const p = clean(save && save.plan);
     const ids = p.ask || !hasGoal(p) ? [] : build(p);
-    const next = ids.find(id => !done(save, id));
-    const count = ids.filter(id => done(save, id)).length;
+    return ids.length ? { p, ids, name: goalName(p), done: ids.filter(id => done(save, id)).length } : null;
+  }
+  const mission = save => {
+    const plan = current(save);
+    return plan && { name: plan.name, ids: plan.ids, done: plan.ids.filter(id => done(save, id)) };
+  };
+
+  function card(save) {
+    const p = clean(save && save.plan);
+    const plan = current(save);
     const figure = window.XQTour && window.XQTour.PIP ? `<div class="pip hello plan-pip">${window.XQTour.PIP}</div>` : '';
     const message = p.ask ? [p.msg, QUESTIONS[p.ask][0]].filter(Boolean).join(' ') : p.msg;
 
-    const list = ids.length ? `
-      <div class="plan-actions">
-        ${next ? `<button type="button" class="primary plan-next" data-open="${esc(next)}">Start next mission</button>` : '<strong>Plan complete. Nice work!</strong>'}
-        <span class="fine">${count} of ${ids.length} done</span>
-        <button type="button" class="link plan-reset">start over</button>
-      </div>
-      <ol class="plan-list" tabindex="0" aria-label="Your learning plan">
-        ${ids.map(id => `<li class="${done(save, id) ? 'done' : id === next ? 'next' : ''}">
-          <span class="plan-tick" role="img" aria-label="${done(save, id) ? 'done' : 'not done yet'}">${done(save, id) ? '✓' : ''}</span>
-          <div><button type="button" class="link" data-open="${esc(id)}">${esc(levelOf(id).topic || id)}</button>
-          <small>${esc(WHY[id] || levelOf(id).title || '')}</small></div></li>`).join('')}
-      </ol>` : '';
-
-    return `<section class="card plan-card" aria-labelledby="plan-title">
+    return `<section class="card plan-card${plan ? ' has-plan' : ''}" aria-labelledby="plan-title">
       ${figure}
       <div class="plan-body">
-        <h2 id="plan-title">Ask Pip: what should I learn?</h2>
+        <h2 id="plan-title">${plan ? 'My mission plan' : 'Ask Pip: what should I learn?'}</h2>
         ${echo ? `<p class="plan-you"><b>You:</b> ${esc(echo)}</p>` : ''}
-        <p class="plan-say" role="status">${esc(message || (ids.length ? `Your plan for ${goalName(p)}.` : 'Tell me your job, exam or skill. I am a built-in guide that picks missions.'))}</p>
+        <p class="plan-say" role="status">${esc(message || (plan ? `Your plan for ${plan.name}.` : 'Tell me your job, exam or skill. I am a built-in guide that picks missions.'))}</p>
         ${p.ask ? chips(QUESTIONS[p.ask][1]) : ''}
-        ${list}
+        ${plan ? `<div class="plan-actions">
+          <button type="button" class="primary plan-view">Open my mission map →</button>
+          <span class="fine">${plan.done} of ${plan.ids.length} done</span>
+          <button type="button" class="link plan-reset">delete this plan</button>
+        </div>` : ''}
         <form class="plan-form" autocomplete="off">
-          <input type="text" class="plan-input" maxlength="200" aria-label="Tell Pip what you want to learn" placeholder="${ids.length ? 'Change it: add charts…' : 'I start an HR job next month…'}">
+          <input type="text" class="plan-input" maxlength="200" aria-label="Tell Pip what you want to learn" placeholder="${plan ? 'Change it: add charts…' : 'I start an HR job next month…'}">
           <button type="submit" class="primary">Send</button>
         </form>
-        ${p.ask ? '<button type="button" class="link plan-reset">start over</button>' : ids.length ? '' : chips(STARTERS)}
+        ${p.ask ? '<button type="button" class="link plan-reset">start over</button>' : plan ? '' : chips(STARTERS)}
       </div>
     </section>`;
   }
 
-  function wire(root, { save, persist, open, refresh }) {
+  function wire(root, { save, persist, view, refresh }) {
     const box = root.querySelector('.plan-card');
     if (!box) return;
     const input = box.querySelector('.plan-input');
@@ -495,8 +495,11 @@
     const redraw = () => { persist(); refocus = true; refresh(); };
     const send = text => {
       echo = String(text).trim().slice(0, 200);
+      const before = JSON.stringify((current(save) || {}).ids || []);
       save.plan = reply(save.plan, text);
-      redraw();
+      const plan = current(save);
+      if (plan && JSON.stringify(plan.ids) !== before) { persist(); echo = ''; view(); }
+      else redraw();
     };
     box.querySelector('.plan-form').addEventListener('submit', e => {
       e.preventDefault();
@@ -507,11 +510,9 @@
       delete save.plan;
       redraw();
     }));
-    box.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
-      if (exists(b.dataset.open)) open(b.dataset.open);
-    }));
+    box.querySelectorAll('.plan-view').forEach(b => b.addEventListener('click', view));
   }
 
   // _reply and _build are for testing.
-  window.XQPlanner = { card, wire, _reply: reply, _build: p => build(clean(p)) };
+  window.XQPlanner = { card, wire, mission, _reply: reply, _build: p => build(clean(p)) };
 })();

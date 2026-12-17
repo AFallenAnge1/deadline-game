@@ -185,7 +185,7 @@
     window.addEventListener('resize', onResize);
 
     // Start on the first mission that still has stars to win.
-    const open = all.findIndex(m => m.level && options.progressOf(m.level).stars < 3);
+    const open = options.startAt !== undefined ? options.startAt : all.findIndex(m => m.level && options.progressOf(m.level).stars < 3);
     choose(Math.max(0, open));
   }
 

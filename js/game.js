@@ -98,16 +98,14 @@
   };
 
   function home() {
-    // Without a plan the guide is small and sits above the paths; a full plan goes below them.
     const paths = XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS });
     const guide = XQPlanner.card(save);
-    const planned = guide.includes('plan-list');
     const at = paths.indexOf('<div class="paths">');
     const fun = XQFun.home(save);
-    show(XQReview.card(save) + (planned ? paths.slice(0, at) + fun + paths.slice(at) + guide + XQChat.card() : paths.slice(0, at) + fun + guide + XQChat.card() + paths.slice(at)) + finePrint);
+    show(XQReview.card(save) + paths.slice(0, at) + fun + guide + XQChat.card() + paths.slice(at) + finePrint);
     XQFun.wire(app, { save, persist, show, home });
     document.body.classList.add('map');
-    XQPlanner.wire(app, { save, persist, open: openMission, refresh: home });
+    XQPlanner.wire(app, { save, persist, view: planMap, refresh: home });
     XQChat.wire(app, { open: openMission });
     wireReset(home);
     wireReview();
@@ -141,6 +139,45 @@
     });
     on('#all-tracks', 'click', home);
     wireReset(map);
+  }
+
+  /* ---------- the player's own plan, shown as a mission map ---------- */
+  function planMap() {
+    const plan = XQPlanner.mission(save);
+    if (!plan) return home();
+    const first = ['firstday', 'oops', 'functions', 'references'];
+    const last = id => /^(role|mock)/.test(id);
+    const sections = [
+      { name: 'Start here', stops: plan.ids.filter(id => first.includes(id)) },
+      { name: 'Build your skills', stops: plan.ids.filter(id => !first.includes(id) && !last(id)) },
+      { name: 'The real thing', stops: plan.ids.filter(last) }
+    ].filter(x => x.stops.length);
+    // While the player walks this plan it acts as their path, so mission numbers match the map.
+    track = { id: 'plan', icon: 'start', name: `My plan: ${plan.name}`, tagline: '', finish: '', sections };
+    const data = { ...mapData(), track };
+    show(XQMap.missions(data) + `<p class="plan-manage">${plan.done.length} of ${plan.ids.length} missions done.
+      <button class="link" id="plan-change">Change this plan</button> ·
+      <button class="link" id="plan-delete">Delete plan and start a new one</button></p>`);
+    document.body.classList.add('map');
+    XQMap.wire(app, {
+      ...data,
+      startAt: XQMap.stopsOf(track, XQ_LEVELS, XQ_ROADMAP).findIndex(m => !plan.done.includes(m.id)),
+      onPlay: (level, step) => ({ story, learn: l => learn(l), practice: l => practice(l), guided: l => work(l, 'guided'), challenge: l => work(l, 'challenge') })[step](level)
+    });
+    app.querySelectorAll('.stop').forEach((stop, i) => {
+      const m = XQMap.stopsOf(track, XQ_LEVELS, XQ_ROADMAP)[i];
+      if (plan.done.includes(m.id)) stop.classList.add('done');
+    });
+    on('#all-tracks', 'click', home);
+    on('#plan-change', 'click', () => { home(); const box = app.querySelector('.plan-input'); if (box) box.focus(); });
+    on('#plan-delete', 'click', () => {
+      if (!confirm('Delete this plan? Your points and stars are kept.')) return;
+      delete save.plan;
+      persist();
+      home();
+      const box = app.querySelector('.plan-input');
+      if (box) box.focus();
+    });
   }
 
   // A mission's number is its place on the path being walked.

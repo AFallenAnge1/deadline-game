@@ -31,6 +31,11 @@
 /* The guide has its own Pip, so the heading does not need a second one. */
 main:has(.plan-card) .map-head .pip.hello { display: none; }
 
+.plan-card.has-plan { background: var(--note); }
+.plan-manage { text-align: center; margin: 12px 0; }
+.stop.done .dot { background: #bfe8c9; }
+.stop.done .dot::after { content: "✓"; position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--green); color: #fff; font: 700 13px/20px var(--display); }
+
 /* Chat with Pip (AI) */
 .chat-card summary { cursor: pointer; font: 700 18px var(--display); }
 .chat-card[open] summary { margin-bottom: 6px; }
