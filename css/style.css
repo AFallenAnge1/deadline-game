@@ -288,6 +288,7 @@ body.split .chapters button { padding: 1px 10px; }
 @media (max-height: 760px) { .xl-ribbon, .xl-status { display: none; } }
 /* Pip has his own lane to the right of the pretend window, so he never stands on top of cells or words. */
 .stage { padding-right: 68px; }
+.stage .pip { left: auto; right: 2px; }
 .pip { position: absolute; left: 0; top: 0; width: 60px; pointer-events: none; z-index: 3; transition: transform .75s ease-in-out; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
 .pip svg { display: block; overflow: visible; }
 

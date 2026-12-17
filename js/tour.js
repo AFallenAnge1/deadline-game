@@ -289,21 +289,8 @@
       const step = current();
       const target = find(targetOf(step));
       const box = stage.getBoundingClientRect();
-      // Pip stands in the empty columns to the right of the sheet, level with what he points at,
-      // so he never covers any words.
-      const cols = sheetOf(tour, chapter, shown).cols;
-      const last = find(`col:${cols[cols.length - 1][0]}`);
-      let edge = last ? last.getBoundingClientRect().right - box.left : 0;
-      let limit = box.width - 66;
-      // A PivotTable report grows with its fields and shares the window with the field list,
-      // so measure the words that are really on screen.
-      const report = screen.querySelector('.pv-report');
-      if (report) {
-        edge = Math.max(0, ...[...report.querySelectorAll('td span')].filter(s => s.textContent).map(s => s.getBoundingClientRect().right - box.left));
-        limit = report.getBoundingClientRect().right - box.left - 80;
-      }
-      // No free columns beside the sheet: stand in the lane outside the window.
-      const x = !report && edge + 24 > limit - 68 ? box.width - 64 : Math.max(0, Math.min(edge + 24, limit));
+      // Pip keeps to his own lane beside the pretend window (.stage padding), level with what
+      // he points at, so he never covers any words.
       let y = box.height - 130;
       if (target) {
         const r = target.getBoundingClientRect();
@@ -312,7 +299,7 @@
       // Toolbar buttons sit above the sheet: wait just under them instead of on top of the others.
       if (target && target.closest('.xl-cfbar')) y = screen.querySelector('.xl-bar').getBoundingClientRect().bottom - box.top + 28;
       y = Math.max(0, Math.min(y, box.height - 106));
-      pip.style.transform = `translate(${x}px, ${y}px)`;
+      pip.style.transform = `translateY(${y}px)`;
       pip.classList.add('walking');
       clearTimeout(session.walkTimer);
       session.walkTimer = setTimeout(() => pip.classList.remove('walking'), 750);

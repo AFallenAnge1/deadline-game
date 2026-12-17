@@ -1,0 +1,65 @@
+/* The fun layer (js/fun.js). Colors come from style.css. */
+
+/* ---------- home strip ---------- */
+.xqf-home { margin-bottom: 14px; }
+.xqf-strip { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; }
+.xqf-rank { flex: 1 1 170px; min-width: 150px; line-height: 1.3; }
+.xqf-rank strong { font: 700 20px var(--display); }
+.xqf-rank small, .xqf-stat small { font-size: 12px; color: #666; }
+.xqf-bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 3px 0; }
+.xqf-bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width .2s linear; }
+.xqf-stat { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 74px; line-height: 1.3; text-align: center; }
+.xqf-stat strong { font: 700 19px var(--display); white-space: nowrap; }
+.xqf-stat.met { background: var(--green-soft); border-radius: 8px; }
+button.xqf-badges-btn { padding: 2px 8px; border-width: 1px; box-shadow: none; }
+button.xqf-speed-btn { font: 700 20px/1.2 var(--display); padding: 6px 16px; }
+.xqf-speed-btn small { display: block; font: 12px "Segoe UI", sans-serif; }
+.xqf-badges { list-style: none; margin: 8px 0 0; padding: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.xqf-badges li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; line-height: 1.3; }
+.xqf-badges li > span { font-size: 24px; filter: grayscale(1); opacity: .45; }
+.xqf-badges li small { display: block; font-size: 12px; color: #555; }
+.xqf-badges li.got { background: var(--green-soft); }
+.xqf-badges li.got > span { filter: none; opacity: 1; }
+
+/* ---------- speed round ---------- */
+.xqf-top { display: flex; gap: 22px; align-items: center; }
+.xqf-top > div { text-align: center; line-height: 1.1; }
+.xqf-top strong { display: block; font: 700 30px var(--display); font-variant-numeric: tabular-nums; }
+.xqf-top small { font-size: 11px; text-transform: uppercase; color: #666; }
+.xqf-quit { margin-left: auto; }
+.xqf-speed.low .xqf-time strong { color: var(--red); }
+.xqf-speed.low .xqf-bar.time i { background: var(--red); }
+.xqf-bar.time { margin: 8px 0 12px; }
+.xqf-q { font: 700 22px/1.3 var(--display); margin: 0 0 12px; min-height: 58px; }
+.xqf-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+button.xqf-opt { display: flex; gap: 10px; align-items: center; text-align: left; min-height: 58px; padding: 8px 12px; overflow-wrap: anywhere; }
+.xqf-opt span { min-width: 0; white-space: pre-wrap; }
+button.xqf-opt.right { background: var(--green-soft); border-color: var(--green); box-shadow: 0 3px 0 var(--green); font-weight: 700; }
+button.xqf-opt.wrong { background: var(--red-soft); border-color: var(--red); box-shadow: 0 3px 0 var(--red); }
+.xqf-why { min-height: 26px; margin: 10px 0 0; color: var(--red); font-weight: 600; }
+.xqf-end { text-align: center; }
+.xqf-end .row { justify-content: center; margin-bottom: 0; }
+.xqf-missed { list-style: none; margin: 0; padding: 0; }
+.xqf-missed li { padding: 8px 0; border-top: 1px solid var(--line); }
+.xqf-missed strong { display: block; color: var(--green); overflow-wrap: anywhere; }
+.xqf-missed small { color: #555; }
+
+/* ---------- celebrations: top-right only, never clickable ---------- */
+#xqf-pop { position: fixed; top: 76px; right: 8px; z-index: 20; width: min(230px, 55vw); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.xqf-toast { background: var(--ink); color: #fff; border-radius: 10px; padding: 5px 12px; font: 700 15px/1.3 var(--display); animation: xqf-in .3s ease-out both; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.xqf-toast.big { background: var(--note); color: var(--ink); border: 2px solid var(--ink); font-size: 16px; }
+@keyframes xqf-in { from { opacity: 0; transform: translateX(30px); } }
+.xqf-confetti { position: fixed; top: 0; right: 0; width: min(240px, 50vw); height: 230px; overflow: hidden; pointer-events: none; z-index: 19; }
+.xqf-confetti i { position: absolute; top: -14px; width: 7px; height: 10px; animation: xqf-fall 1.4s ease-in forwards; }
+@keyframes xqf-fall { to { transform: translateY(240px) rotate(540deg); opacity: 0; } }
+
+@media (max-width: 560px) {
+  .xqf-rank { flex-basis: 100%; }
+  .xqf-stat { flex: 1; min-width: 0; }
+  button.xqf-speed-btn { flex-basis: 100%; }
+  .xqf-speed-btn small { display: inline; margin-left: 8px; }
+  .xqf-options { grid-template-columns: 1fr; gap: 8px; }
+  button.xqf-opt { min-height: 46px; }
+  .xqf-q { font-size: 19px; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .xqf-confetti { display: none; } .xqf-toast { animation: none; } }

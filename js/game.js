@@ -98,8 +98,16 @@
   };
 
   function home() {
-    show(XQReview.card(save) + XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS }) + finePrint);
+    // Without a plan the guide is small and sits above the paths; a full plan goes below them.
+    const paths = XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS });
+    const guide = XQPlanner.card(save);
+    const planned = guide.includes('plan-list');
+    const at = paths.indexOf('<div class="paths">');
+    const fun = XQFun.home(save);
+    show(XQReview.card(save) + (planned ? paths.slice(0, at) + fun + paths.slice(at) + guide : paths.slice(0, at) + fun + guide + paths.slice(at)) + finePrint);
+    XQFun.wire(app, { save, persist, show, home });
     document.body.classList.add('map');
+    XQPlanner.wire(app, { save, persist, open: openMission, refresh: home });
     wireReset(home);
     wireReview();
     on('[data-track]', 'click', el => {
@@ -107,6 +115,16 @@
       try { localStorage.setItem(TRACK_KEY, track.id); } catch (e) { /* storage blocked */ }
       map();
     });
+  }
+
+  // The guide can send the player to any mission, so first pick a path that has it.
+  function openMission(id) {
+    const level = XQ_LEVELS.find(l => l.id === id);
+    if (!level) return;
+    const has = t => XQMap.stopsOf(t, XQ_LEVELS, XQ_ROADMAP).some(m => m.id === id);
+    if (!has(track)) track = XQ_TRACKS.find(has) || track;
+    try { localStorage.setItem(TRACK_KEY, track.id); } catch (e) { /* storage blocked */ }
+    story(level);
   }
 
   function map() {
@@ -180,6 +198,7 @@
       doneLabel: after[id] || 'Try it yourself →',
       onDone: done => {
         p.learned[done] = true;
+        XQFun.learned(save, { id: level.id + ':' + done });
         persist();
         const task = level.guided.tasks.findIndex(t => t.demo === done);
         if (done === 'basics') level.guided.tasks[0].demo ? learn(level, level.guided.tasks[0].demo) : practice(level, 0);
@@ -219,6 +238,7 @@
       onSolved: n => {
         p.tried[all[n].id] = true;
         XQReview.note(save);
+        XQFun.solved(save, { id: level.id + ':' + all[n].id, hinted: !!document.querySelector('#try .try-hints .hint') });
         persist();
         const chip = app.querySelector(`[data-try="${n}"]`);
         chip.textContent = `✓ Task ${n + 1}: ${all[n].title}`;
@@ -455,6 +475,7 @@
     if (!result.fatal) {
       score(level, mode, attempt, result, seconds);
       XQReview.note(save);
+      XQFun.cleared(save, { levelId: level.id, mode, stars: attempt.result && attempt.result.stars, allOk: result.tasks.every(t => t.ok) });
       persist();
     }
     work(level, mode, result);
