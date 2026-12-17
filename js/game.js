@@ -8,8 +8,10 @@
   const EXPLAIN_COST = 30; // in the timed challenge, Pip explaining a task counts like a big hint
   const TRACK_KEY = 'excelQuest.track';
   let clock = null;
-  let track = XQ_TRACKS[0];
-  try { track = XQ_TRACKS.find(t => t.id === localStorage.getItem(TRACK_KEY)) || track; } catch (e) { /* storage blocked */ }
+  function savedTrack() {
+    try { return XQ_TRACKS.find(t => t.id === localStorage.getItem(TRACK_KEY)) || XQ_TRACKS[0]; } catch (e) { return XQ_TRACKS[0]; }
+  }
+  let track = savedTrack();
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -98,6 +100,7 @@
   };
 
   function home() {
+    if (track.id === 'plan') track = savedTrack();
     const paths = XQMap.tracks({ ...mapData(), tracks: XQ_TRACKS });
     const guide = XQPlanner.card(save);
     const at = paths.indexOf('<div class="paths">');
@@ -122,11 +125,12 @@
     if (!level) return;
     const has = t => XQMap.stopsOf(t, XQ_LEVELS, XQ_ROADMAP).some(m => m.id === id);
     if (!has(track)) track = XQ_TRACKS.find(has) || track;
-    try { localStorage.setItem(TRACK_KEY, track.id); } catch (e) { /* storage blocked */ }
+    if (track.id !== 'plan') try { localStorage.setItem(TRACK_KEY, track.id); } catch (e) { /* storage blocked */ }
     story(level);
   }
 
   function map() {
+    if (track.id === 'plan') return planMap();
     const data = { ...mapData(), track };
     show(XQReview.card(save) + XQMap.missions(data) + XQExam.card(save, track.id) + XQJobs.card(save, track.id) + finePrint);
     wireReview();
