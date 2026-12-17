@@ -30,3 +30,13 @@
 
 /* The guide has its own Pip, so the heading does not need a second one. */
 main:has(.plan-card) .map-head .pip.hello { display: none; }
+
+/* Chat with Pip (AI) */
+.chat-card summary { cursor: pointer; font: 700 18px var(--display); }
+.chat-card[open] summary { margin-bottom: 6px; }
+.chat-wip { font: 700 12px var(--display); background: var(--note); border: 2px solid var(--ink); border-radius: 999px; padding: 1px 10px; vertical-align: middle; white-space: nowrap; }
+.chat-warn { font-size: 14px; margin: 0 0 8px; }
+.chat-log { max-height: 260px; overflow: auto; }
+.chat-log p { margin: 6px 0; overflow-wrap: anywhere; }
+.chat-form { display: flex; gap: 8px; }
+.chat-input { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; }

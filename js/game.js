@@ -104,10 +104,11 @@
     const planned = guide.includes('plan-list');
     const at = paths.indexOf('<div class="paths">');
     const fun = XQFun.home(save);
-    show(XQReview.card(save) + (planned ? paths.slice(0, at) + fun + paths.slice(at) + guide : paths.slice(0, at) + fun + guide + paths.slice(at)) + finePrint);
+    show(XQReview.card(save) + (planned ? paths.slice(0, at) + fun + paths.slice(at) + guide + XQChat.card() : paths.slice(0, at) + fun + guide + XQChat.card() + paths.slice(at)) + finePrint);
     XQFun.wire(app, { save, persist, show, home });
     document.body.classList.add('map');
     XQPlanner.wire(app, { save, persist, open: openMission, refresh: home });
+    XQChat.wire(app, { open: openMission });
     wireReset(home);
     wireReview();
     on('[data-track]', 'click', el => {
