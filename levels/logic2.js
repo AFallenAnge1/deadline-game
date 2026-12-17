@@ -127,7 +127,7 @@
     lesson: [
       { title: 'One condition, one answer', text: 'COUNTIF counts the rows that match. SUMIF adds them. AVERAGEIF averages them. Each takes a range and a condition.', example: '=COUNTIF(A6:A13,"North")' },
       { title: 'Many conditions', text: 'Add an S to the name and give it pairs of range and condition: COUNTIFS, SUMIFS, AVERAGEIFS. A row counts only if it passes every pair.', formula: '=COUNTIFS(A6:A13,B15,B6:B13,">="&B16)' },
-      { title: 'Biggest and smallest of a group', text: 'MAXIFS and MINIFS give the largest or smallest value among the rows that pass the conditions. The values come first, then the pairs.', example: '=MAXIFS(B6:B13,A6:A13,B15)' },
+      { title: 'Biggest and smallest of a group', text: 'MAXIFS and MINIFS give the largest or smallest value among the rows that pass the conditions. The values come first, then the pairs. MAXIFS, MINIFS and SWITCH need Excel 2019 or Microsoft 365.', example: '=MAXIFS(B6:B13,A6:A13,B15)' },
       { title: 'NOT and SWITCH', text: 'NOT flips true and false. SWITCH turns a value into another by a list of pairs, with a last answer for everything else. Amounts that may change, such as bonus rates, are better in a small table that you look up than typed into the formula.', example: '=SWITCH(A6,"N","North","S","South","Other")' }
     ],
     guided: [['How many big sales?', countBig], ['The average sale', avg], ['The biggest sale', biggest], ['Chase the unpaid', chase]],
@@ -141,7 +141,7 @@
     say: [
       ['You already know COUNTIF and SUMIF: they work with ONE condition. Real questions often have two: the North region, and sales of at least $100.', ['A2', 'A4']],
       ['The "S" versions take several pairs of range and condition. COUNTIFS, SUMIFS and AVERAGEIFS. A row counts only if it passes every pair.'],
-      ['MAXIFS and MINIFS give the biggest and smallest of the rows that pass. The values come first, then the pairs.', ['B6']],
+      ['MAXIFS and MINIFS give the biggest and smallest of the rows that pass. The values come first, then the pairs. MAXIFS, MINIFS and SWITCH need Excel 2019 or Microsoft 365.', ['B6']],
       ['To compare with a cell, glue the sign to it with &, like ">="&B16. NOT flips true and false, and SWITCH turns codes into words.']
     ],
     practice: {

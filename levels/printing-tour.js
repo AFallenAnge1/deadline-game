@@ -52,12 +52,12 @@
       ]),
 
       chapter('header', 'Task 6: a header', [
-        { say: 'A header prints above the cells on every page. In Excel: Insert, Header and Footer, then type in the middle box.', do: { click: 'tool:header' }, then: { op: ['A1', 'header', 'Order List'] } },
+        { say: 'A header prints above the cells on every page. In Excel: Page Layout, Print Titles, the Header and Footer tab, then Custom Header.', do: { click: 'tool:header' }, then: { op: ['A1', 'header', 'Order List'] } },
         { say: 'I typed Order List. The bar above the sheet shows it. Now you try Task 6, with your own words.', point: 'cell:A1', happy: true }
       ]),
 
       chapter('pagenum', 'Task 7: page numbers', [
-        { say: 'For page numbers, let Excel count. In Excel: Header and Footer, Go to Footer, Page Number.', do: { click: 'tool:pagenum' }, then: { op: ['A1', 'pagenum'] } },
+        { say: 'For page numbers, let Excel count. In the same box, click Custom Footer, then the page number button.', do: { click: 'tool:pagenum' }, then: { op: ['A1', 'pagenum'] } },
         { say: 'Each page gets its own number. Now you try Task 7.', point: 'cell:A1', happy: true }
       ]),
 
@@ -69,7 +69,7 @@
 
       chapter('tricks', 'Before the challenge', [
         { say: 'Do every setting on the Orders sheet, not the task sheet.' },
-        { say: 'View is for your screen. Page Layout and Insert are for paper.' },
+        { say: 'View is for your screen. Page Layout is for paper.' },
         { say: 'The clock only starts when you press Download. Good luck!', happy: true }
       ])
     ]

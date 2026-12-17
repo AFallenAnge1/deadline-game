@@ -22,7 +22,7 @@
         labels: `A${first}:A${last}`, values: `B${first}:B${last}`, values2: `C${first}:C${last}` } }],
       place: 'Task ' + index,
       text: o.text(block),
-      steps: [`Select ${block}, the headings too.`, `Insert > Charts > Combo > ${WHERE[o.secondary]}.`, `Click on "Chart Title" and type ${o.title}.`, ...(o.dataLabels ? ['Click the chart, then the [[+]] button beside it, and tick Data Labels.'] : [])],
+      steps: [`Select ${block}, the headings too.`, `Insert > Charts > Combo > ${WHERE[o.secondary]}.`, `Click on "Chart Title" and type ${o.title}, then press [[Enter]].`, ...(o.dataLabels ? ['Click the chart, then the [[+]] button beside it, and tick Data Labels.'] : [])],
       hints: o.hints
     };
   };

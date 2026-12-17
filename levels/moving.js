@@ -40,12 +40,12 @@
     ['Drag down the row numbers 11 and 12.', 'Right-click them, then Insert.']);
   const insertCells = job('insertcells', [['L4', 'insertcells'], ['L4', 'typevalue', 'K-3']],
     'Code K-3 is missing from the Codes list in column L. Insert one cell (not a row) where it belongs and type it.',
-    ['Only column L should move.', 'Right-click L4 > Insert > Shift cells down, then type K-3.'],
-    ['Click L4.', 'Right-click > Insert > Shift cells down.', 'Type K-3 and press [[Enter]].']);
+    ['Only column L should move.', 'Right-click L4 > Insert, choose Shift cells down, OK. Then type K-3.'],
+    ['Click L4.', 'Right-click > Insert, choose Shift cells down, then OK.', 'Type K-3 and press [[Enter]].']);
   const deleteCells = job('deletecells', [['M4', 'deletecells']],
     'Tag T-2 is listed twice in column M. Delete the extra cell (not the row) so the tags below move up.',
-    ['Only column M should move.', 'Right-click M4 > Delete > Shift cells up.'],
-    ['Click M4.', 'Right-click > Delete > Shift cells up.']);
+    ['Only column M should move.', 'Right-click M4 > Delete, choose Shift cells up, OK.'],
+    ['Click M4.', 'Right-click > Delete, choose Shift cells up, then OK.']);
   const painter = job('painter', [['H6:J6', 'painter', 'A1']],
     'Make the headings in H6:J6 look like the headings at the top of the sheet, by copying the look, not by picking colors.',
     ['There is a paintbrush on the Home tab.', 'Click A1, press Format Painter, then drag over H6:J6.'],

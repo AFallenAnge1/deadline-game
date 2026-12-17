@@ -45,9 +45,9 @@
     heads: ['Region as typed', 'Clean region'], reads: ['A'], lockInputs: false,
     rows: random => random.shuffle(['  north', 'SOUTH ', 'East  ', ' wEST', 'north ']).map(x => [x]),
     formula: r => `PROPER(TRIM(A${r}))`,
-    parts: r => [[`TRIM(A${r})`, 'Removes the stray spaces.'], ['PROPER(...)', 'Makes the first letter a capital. Now "north" and "North" are one thing, not two.']],
+    parts: r => [[`TRIM(A${r})`, 'Removes the stray spaces.'], ['PROPER(...)', 'Makes the first letter a capital. Now every label looks the same.']],
     tries: r => [{ ['A' + r]: '  zed  ' }],
-    text: c => 'The same region is typed four different ways. A report would count them as four regions. Make a clean column: no stray spaces and a capital first letter.',
+    text: c => 'These region names have stray spaces and mixed capitals. Make a clean column: no stray spaces and a capital first letter.',
     hints: c => ['TRIM first, then PROPER.', 'One function inside the other.', `=PROPER(TRIM(A${c.first}))`]
   });
 
@@ -78,14 +78,14 @@
     colWidths: [22, 16, 16, 16],
     story: {
       from: 'Zoe, Data analyst',
-      messages: ['The team wants a Power BI report with filters, charts and a map. Power BI is a different tool, and it does not fix messy data.', 'It likes a tidy table: one fact per column, clean labels, and helper columns for the things people will group by.', 'Most of the work is getting the table ready in Excel. Let me show you what Power BI wants to see.'],
+      messages: ['The team wants a Power BI report with filters, charts and a map. Power BI can clean data in Power Query, but a tidy table saves you the work.', 'It likes a tidy table: one fact per column, clean labels, and helper columns for the things people will group by.', 'Most of the work is getting the table ready in Excel. Let me show you what Power BI wants to see.'],
       button: 'Show me what Power BI likes.'
     },
     lesson: [
       { title: 'Tidy in, good report out', text: 'Power BI reads a table: headings in the first row, one record per row, one kind of thing per column. No blank rows, no totals in the middle, no merged boxes.' },
       { title: 'Helper columns', text: 'To group sales by year or quarter, the table needs a Year or Quarter column. Pull them out of the date with YEAR, MONTH and a little maths.', formula: '=YEAR(A2)' },
       { title: 'Calculated columns and labels', text: 'Revenue (units times price), margin (a percent) and Big/Small labels are all calculated columns. Do it once in the table and every chart can use it.', example: '=IF(B2>=$B$5,"Big","Small")' },
-      { title: 'Clean text', text: 'Power BI counts "north", "North" and "north " as three regions. Clean text first: TRIM removes stray spaces, PROPER fixes capitals.', example: '=PROPER(TRIM(A2))' }
+      { title: 'Clean text', text: 'A leading space makes " north" a separate region in Power BI. Capitals and trailing spaces are merged, but clean them anyway so labels look right. TRIM removes stray spaces, PROPER fixes capitals.', example: '=PROPER(TRIM(A2))' }
     ],
     guided: [['A Year column', year], ['A Month column', month], ['A Revenue column', revenueCol], ['Big or small', size]],
     challenge: [['A Year column', year], ['A Quarter column', quarter], ['A Revenue column', revenueCol], ['Clean region names', regions], ['A Margin column', margin], ['Share of revenue', shareOf]],
@@ -103,7 +103,7 @@
     ],
     tips: [
       ['Tip: no blank rows, no totals in the middle, no merged boxes. They confuse reports.'],
-      ['Tip: clean text first. "north" and "North" would be counted as two regions.'],
+      ['Tip: clean text first. " north" and "north" would be counted as two regions.'],
       ['Tip: for percent columns, format the answer cells as percents. Good luck!']
     ]
   });

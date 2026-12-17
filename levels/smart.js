@@ -103,7 +103,7 @@
       { title: 'IFS', text: 'IFS takes pairs: a test, then its answer. The first true test wins. End with TRUE and an answer to catch everything else.', formula: '=IFS(B2>=80,"Gold",B2>=50,"Silver",TRUE,"Bronze")' },
       { title: 'LET', text: 'LET names a part of a formula. Write a name, its value, and then the calculation that uses the name.', formula: '=LET(total,SUM(B2:B5),IF(total>500,total*(1-D1),total))' },
       { title: 'CONCAT and TEXTJOIN', text: 'CONCAT glues pieces together. TEXTJOIN joins a whole list with a mark between the items, and can skip empty boxes.', formula: '=TEXTJOIN(", ",TRUE,A2:A9)' },
-      { title: 'COUNTBLANK and NOW', text: 'COUNTBLANK counts empty boxes. NOW() is the date and time, so (deadline - NOW())*24 is the hours left. LET needs Microsoft 365 or Excel 2021 or newer.', formula: '=COUNTBLANK(A2:A9)' }
+      { title: 'COUNTBLANK and NOW', text: 'COUNTBLANK counts empty boxes. NOW() is the date and time, so (deadline - NOW())*24 is the hours left. IFS, CONCAT and TEXTJOIN need Excel 2019 or Microsoft 365. LET needs 2021 or Microsoft 365.', formula: '=COUNTBLANK(A2:A9)' }
     ],
     guided: [
       ['Gold, silver or bronze', grade('Medal', 80, 50)], ['Total with tax', withTax], ['Build a code', code('Order code', '-')],

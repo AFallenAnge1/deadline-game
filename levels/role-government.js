@@ -16,9 +16,9 @@
     styles: ['input', 'input', 'inputMoney', 'inputMoney'],
     rows: random => lines(random, 12, () => { const a = thousands(random, 20, 200); return [a, Math.round(a * random.int(20, 95) / 100)]; }),
     formula: r => `C${r}-D${r}`,
-    parts: r => [[`C${r}`, 'The money the office was given.'], [`D${r}`, 'Take away what is already committed.']],
+    parts: r => [[`C${r}`, 'The money the office was given.'], [`D${r}`, 'Take away what is already obligated.']],
     tries: r => [{ ['C' + r]: 500000 }, { ['D' + r]: 123 }],
-    text: () => 'How much of each line is still free to commit? That is the allotment less what has been obligated.',
+    text: () => 'How much of each line is still free to obligate? That is the allotment less what has been obligated.',
     hints: c => ['Obligated means promised, for example by a signed order.', 'Take the obligated amount away from the allotment.', `=C${c.first}-D${c.first}`]
   });
 
@@ -28,7 +28,7 @@
     styles: ['input', 'input', 'inputMoney', 'inputMoney'],
     rows: random => lines(random, 12, () => { const a = thousands(random, 20, 200); return [a, Math.round(a * random.int(20, 95) / 100)]; }),
     formula: r => `D${r}/C${r}`,
-    parts: r => [[`D${r}`, 'The part already committed.'], [`/C${r}`, 'Divided by the whole allotment.']],
+    parts: r => [[`D${r}`, 'The part already obligated.'], [`/C${r}`, 'Divided by the whole allotment.']],
     tries: r => [{ ['C' + r]: 400000 }, { ['D' + r]: 1000 }],
     text: () => 'What share of each allotment has been obligated? Show it as a percent.',
     hints: c => ['A share is the part divided by the whole.', 'Obligated divided by allotment. The yellow cells already show percents.', `=D${c.first}/C${c.first}`]
@@ -154,7 +154,7 @@
   };
 
   const list = [
-    ['Still free to commit', balance], ['How much is committed', rate], ['Who is behind', behind],
+    ['Still free to obligate', balance], ['How much is obligated', rate], ['Who is behind', behind],
     ['One total per office', totals], ['Awards ending soon', ending], ['A question from upstairs', spent]
   ];
 
@@ -189,7 +189,7 @@
     say: [
       ['Allotment is the money an office was given.', ['B2']],
       ['Obligated is promised. Spent is paid out.', ['C2', 'D2']],
-      ['Burn rate asks: are we committing money as fast as the year passes?']
+      ['Burn rate asks: are we obligating money as fast as the year passes?']
     ],
     practice: {
       cols: [['A', 110], ['B', 100], ['C', 100], ['D', 100], ['E', 30], ['F', 110]], rows: [1, 2, 3, 4, 5, 6, 7],

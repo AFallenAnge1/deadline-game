@@ -152,7 +152,7 @@
     </div>`;
   }
 
-  const practiceFor = skill => ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, page: XQTools.practice, layout: XQTools.practice, names: XQTools.practice, tables2: XQTools.practice, charts2: XQTools.practice, inspect: XQTools.practice, moving: XQTools.practice, finishing: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start);
+  const practiceFor = skill => ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, page: XQTools.practice, layout: XQTools.practice, names: XQTools.practice, tables2: XQTools.practice, charts2: XQTools.practice, inspect: XQTools.practice, moving: XQTools.practice, oops: XQTools.practice, finishing: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start);
 
   /* One session. options = { save, persist(), show(html), home() } */
   function start(options) {

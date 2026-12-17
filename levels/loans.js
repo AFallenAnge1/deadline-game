@@ -65,7 +65,7 @@
     answer: 'Months to repay', format: 'number', formula: c => `NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`,
     parts: c => [[`${c.ref(1)}/12`, 'Monthly rate.'], [`-${c.ref(2)}`, 'The payment, as money going out (negative).'], [c.ref(0), 'The loan. NPER answers how many monthly payments it takes to pay it off.']],
     tries: c => [{ [c.ref(2)]: c.v(2) + 100 }, { [c.ref(0)]: c.v(0) + 3000 }],
-    text: () => 'Turn it around again: if you pay the monthly payment shown, how many MONTHS does it take to repay the loan? NPER counts the payments.',
+    text: () => 'Turn it around again: if you pay the monthly payment shown, how many MONTHS does it take to repay the loan? NPER counts the payments. A fraction means one more, smaller, last payment.',
     hints: c => ['NPER(rate per month, payment, loan).', 'Put a minus on the payment.', `=NPER(${c.ref(1)}/12,-${c.ref(2)},${c.ref(0)})`]
   });
 

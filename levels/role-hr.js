@@ -89,7 +89,7 @@
     ['ID', 'Name', 'Exit date'].forEach((h, i) => { cells['ABC'[i] + head] = L(h); });
     data.forEach((row, r) => row.forEach((v, i) => { cells['ABC'[i] + (first + r)] = I(v, i === 2 ? 'inputDate' : 'input'); }));
     const at = last + 2, cell = 'B' + at;
-    cells['A' + at] = L('Turnover rate');
+    cells['A' + at] = L('Share who left');
     const ids = `A${first}:A${last}`, exits = `C${first}:C${last}`;
     return {
       cells, place: 'yellow cell ' + cell,
@@ -100,8 +100,8 @@
         tries: [{ ['C' + first]: '' }, { ['C' + first]: 46100 }, { ['C' + last]: '' }, { ['C' + last]: 46100 }, { ['A' + first]: '' }],
         parts: [[`COUNTA(${exits})`, 'How many people have an exit date: the leavers.'], ['/', 'Divided by.'], [`COUNTA(${ids})`, 'Everyone on the list.']]
       }],
-      text: `Sam asks for the turnover rate: out of everyone on this list, what share has left? Put it in ${cell} as a share, such as 25%.`,
-      hints: ['Turnover here means leavers divided by everyone.', 'Count the filled exit dates. Then divide by the count of IDs.', `=COUNTA(${exits})/COUNTA(${ids})`]
+      text: `Sam asks what share of this list has left. Put it in ${cell} as a share, such as 25%.`,
+      hints: ['Leavers divided by everyone on the list.', 'Count the filled exit dates. Then divide by the count of IDs.', `=COUNTA(${exits})/COUNTA(${ids})`]
     };
   };
 
@@ -168,23 +168,23 @@
 
   const list = [
     ['Who is still here?', status], ['Years of service', service], ['Headcount by department', headcount],
-    ['Turnover rate', turnover], ['Raise amounts', raises], ['Top pay by level', topPay]
+    ['Share who left', turnover], ['Raise amounts', raises], ['Top pay by level', topPay]
   ];
 
   XQKit.level({
     id: 'rolehr', topic: 'HR', icon: 'branch', title: 'Headcount review',
-    exams: [], objective: 'Excel at work · HR: status, years of service, headcount, turnover, raises and pay by level',
+    exams: [], objective: 'Excel at work · HR: status, years of service, headcount, share who left, raises and pay by level',
     fileName: 'Headcount-review', heading: 'The yearly people numbers', sheet: 'Headcount', sheetTitle: 'Headcount review',
     colWidths: [24, 18, 14, 14, 16], timeLimit: 900,
     warmTitle: 'Warm-up: six HR jobs, no clock',
     story: {
       from: 'Sam, HR director',
-      messages: ['The leadership team meets on Friday and wants the people numbers.', 'Headcount, turnover, raises and pay. All the people in these files are made up, so practise freely.'],
+      messages: ['The leadership team meets on Friday and wants the people numbers.', 'Headcount, leavers, raises and pay. All the people in these files are made up, so practise freely.'],
       button: 'Open the headcount files.'
     },
     lesson: [
       { title: 'Empty means still here', text: 'IF can test for an empty box with two quote marks. Dates are numbers, so you can subtract them to count days.', formula: '=IF(C2="","Active","Left")' },
-      { title: 'Numbers by group', text: 'COUNTIFS counts rows that pass every test. MAXIFS finds the biggest number in one group. A rate is one count divided by another.', formula: '=COUNTIFS(B2:B20,"Sales",C2:C20,"Active")' },
+      { title: 'Numbers by group', text: 'COUNTIFS counts rows that pass every test. MAXIFS finds the biggest number in one group. A share is one count divided by another. MAXIFS needs Excel 2019 or later, XLOOKUP needs 2021 or Microsoft 365.', formula: '=COUNTIFS(B2:B20,"Sales",C2:C20,"Active")' },
       { title: 'Look up a rate', text: 'XLOOKUP finds a rating in a small table and gives back the matching percent. Lock the table with $ before you copy.', formula: '=C2*XLOOKUP(D2,$A$10:$A$14,$B$10:$B$14)' }
     ],
     guided: list,
@@ -210,7 +210,7 @@
       ['G2', '=IF(D2="","Active","Left")', 'Active', 'Two quote marks mean empty. No end date, so Alba is active. Type:'],
       ['G3', '=INT((D3-C3)/365.25)', 8, 'Dates are day numbers. Subtract, divide, and keep the full years. Type:'],
       ['G4', '=COUNTIFS(B2:B4,"Sales",D2:D4,"")', 2, 'This counts Sales people with no end date. Type:'],
-      ['G5', '=COUNTA(D2:D5)/COUNTA(A2:A5)', 0.25, 'Leavers divided by everyone gives the turnover rate. Type:'],
+      ['G5', '=COUNTA(D2:D5)/COUNTA(A2:A5)', 0.25, 'Leavers divided by everyone gives the share who left. Type:'],
       ['G6', '=E2*XLOOKUP(F2,A11:A12,B11:B12)', 1500, 'Find the percent for the rating, then times the salary. Type:'],
       ['G7', '=MAXIFS(E2:E4,B2:B4,"Sales")', 60000, 'This finds the top salary in Sales. Type:']
     ],

@@ -95,7 +95,7 @@
         })),
         task('g2', 'Draw it', 'Task 2', 'chart', o => ({
           ...chart('column', 'Make a column chart of the region totals (A5 to B9) and give it a title.')(o),
-          steps: ['Select A5 to B9.', 'Insert > Charts > Clustered Column.', 'Click on "Chart Title" and type Sales by Region.'],
+          steps: ['Select A5 to B9.', 'Insert > Charts > Clustered Column.', 'Click on "Chart Title" and type Sales by Region, then press [[Enter]].'],
           hints: ['Select the names and the numbers together.', 'Insert tab, then the column chart button.']
         })),
         task('g3', 'Bars in the cells', 'B6:B9', 'bars', ({ top }) => {

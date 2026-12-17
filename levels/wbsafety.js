@@ -26,7 +26,7 @@
         ? `The ${rows[odd][0]} cost in ${cell} needs explaining. Add a comment on it that mentions the word "${mention}".`
         : `The ${rows[odd][0]} cost in ${cell} looks odd. Add a comment on it so the next reader knows why.`,
       steps: [`Right-click ${cell}.`, 'Choose New Note (or New Comment).', mention ? `Type a sentence that includes "${mention}", then click away.` : 'Type your words, then click away.'],
-      hints: ['Right-click the cell.', 'New Note or New Comment, depending on your Excel.', 'A small red corner shows the cell has one.']
+      hints: ['Right-click the cell.', 'New Note or New Comment, depending on your Excel.', 'A red corner marks a note. A purple marker shows a comment.']
     });
   };
 
@@ -70,11 +70,11 @@
       button: 'Show me how to protect a workbook.'
     },
     lesson: [
-      { title: 'Comments and notes', text: 'Right-click a cell and choose New Note (or New Comment) to explain a number. A red corner shows which cells have one. To manage comments, open Review > Show Comments: reply in the box under a comment, choose Resolve thread when it is dealt with, or Delete. Right-click a note to edit or delete it. Try this in real Excel: the game only checks that the note is there.' },
-      { title: 'Lock the formulas, open the inputs', text: 'Every cell starts out locked, but that only matters once the sheet is protected. Unlock the cells people should fill in (Ctrl+1, Protection tab), then Review > Protect Sheet. A password is optional, and if you forget it, nobody can unprotect the sheet.' },
+      { title: 'Comments and notes', text: 'Right-click a cell and choose New Note (or New Comment) to explain a number. A red corner marks a note, and a purple marker shows a comment. To manage comments, open Review > Show Comments: reply in the box under a comment, choose Resolve thread when it is dealt with, or Delete. Right-click a note to edit or delete it. Try this in real Excel: the game only checks that the note is there.' },
+      { title: 'Lock the formulas, open the inputs', text: 'Every cell starts out locked, but that only matters once the sheet is protected. Unlock the cells people should fill in (Ctrl+1, Protection tab), then Review > Protect Sheet. A password is optional, and Excel cannot recover one you forget. Sheet protection stops accidents; it is not a security feature.' },
       { title: 'Protect the structure', text: 'Review > Protect Workbook with Structure ticked stops people adding, deleting, moving or renaming sheets.' },
-      { title: 'Calculation options', text: 'Formulas > Calculation Options > Manual stops Excel recalculating after every edit. Press F9 to recalculate. Slow workbooks are the reason to use it.' },
-      { title: 'Also worth knowing', text: 'Macros are saved in .xlsm files; Enable Content only for files you trust. A formula can point at another workbook, like =[Prices.xlsx]Sheet1!B2, and Excel asks to update links when you open it. If Excel crashes, File > Info > Manage Workbook > Recover Unsaved Workbooks may save you. Language settings live in File > Options > Language.' }
+      { title: 'Calculation options', text: 'Formulas > Calculation Options > Manual stops Excel recalculating after every edit. Press F9 to recalculate. Manual applies to every open workbook. Slow workbooks are the reason to use it.' },
+      { title: 'Also worth knowing', text: 'Macros are saved in .xlsm files. Macros in files from the internet or email are blocked; only unblock a file you trust. A formula can point at another workbook, like =[Prices.xlsx]Sheet1!B2, and Excel asks to update links when you open it. If Excel crashes, File > Info > Manage Workbook > Recover Unsaved Workbooks may save you. Language settings live in File > Options > Language.' }
     ],
     guided: {
       sheetName: 'Warm-up', sheetTitle: 'Warm-up: four safeguards, no clock', colWidths: [30, 14, 12],

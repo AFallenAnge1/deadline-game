@@ -53,14 +53,14 @@
     const words = random.pick(HEADERS);
     return job(top, { prop: 'header', value: words }, ['A1', 'header', words],
       `Put "${words}" in the header of the Orders sheet, so it prints at the top of the page.`,
-      ['A header is separate from the cells. Do not type it into A1.', 'Insert > Header & Footer, click the middle box at the top and type the words.'],
-      guided ? ['Insert > Text > Header & Footer.', `Click the middle box at the top and type ${words}.`, 'Click any cell to finish.'] : undefined);
+      ['A header is separate from the cells. Do not type it into A1.', 'Page Layout > Print Titles opens Page Setup. Use its Header/Footer tab, then Custom Header.'],
+      guided ? ['Page Layout > Print Titles, then click the Header/Footer tab.', 'Click Custom Header.', `Click the Center section, type ${words}, then OK and OK.`] : undefined);
   };
 
   const pageNumber = guided => ({ top }) => job(top, { prop: 'pagenum' }, ['A1', 'pagenum'],
     'Put the page number in the footer of the Orders sheet.',
-    ['Excel fills the number in by itself. Do not type a 1.', 'Insert > Header & Footer > Go to Footer > Page Number.'],
-    guided ? ['Insert > Header & Footer.', 'Click Go to Footer.', 'Click Page Number on the ribbon, then click any cell.'] : undefined);
+    ['Excel fills the number in by itself. Do not type a 1.', 'Page Layout > Print Titles > Header/Footer tab > Custom Footer > the page number button.'],
+    guided ? ['Page Layout > Print Titles, then the Header/Footer tab.', 'Click Custom Footer, then the Center section.', 'Click the Insert Page Number button (a page with #), then OK and OK.'] : undefined);
 
   window.XQ_LEVELS = window.XQ_LEVELS || [];
   window.XQ_LEVELS.push({
@@ -89,7 +89,7 @@
       { title: 'Freeze the headings', text: 'Freeze Top Row keeps the headings in sight while you scroll. It changes nothing on paper.', formula: 'View > Freeze Panes' },
       { title: 'Fit the paper', text: 'Landscape turns the page sideways. Width: 1 page squeezes every column onto it.', formula: 'Page Layout > Orientation, Width' },
       { title: 'Choose what prints', text: 'A print area prints only the cells you picked. Print Titles repeats the heading row on every page.', formula: 'Page Layout > Print Area, Print Titles' },
-      { title: 'Header and footer', text: 'They print at the top and bottom of every page, outside the cells. Excel can fill in page numbers for you.', formula: 'Insert > Header & Footer' }
+      { title: 'Header and footer', text: 'They print at the top and bottom of every page, outside the cells. Set them in Page Layout > Print Titles > Header/Footer. Insert > Header & Footer works too, but it switches to Page Layout view and unfreezes your headings: go back with View > Normal and freeze again.', formula: 'Page Layout > Print Titles > Header/Footer' }
     ],
 
     data: {

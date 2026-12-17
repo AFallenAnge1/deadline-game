@@ -103,6 +103,8 @@
     if (!state.startedAt) {
       body = `<div class="card"><p>${exam.pools.length} projects, each its own workbook. One clock of ${exam.minutes} minutes for all of them.</p>
           <p>No hints, no walkthroughs, and you do not see what was right until you finish. You may skip a project and come back.</p>
+          <p>The real exam puts the tasks in a panel beside the file. You can mark a task for review or restart a project, and Help is switched off. You pass with 700 out of 1000, which is a scaled score and not a percentage.</p>
+          <p>This practice can only mark some skills. Also watch the “Also good to know” chapter in each mission.</p>
           <p class="fine">These are original practice tasks, not exam questions, and the score here is not Microsoft's score.</p></div>`;
     } else if (running) {
       body = `<div class="timer" id="exam-timer">${clock(left(exam, state))}</div>` + state.projects.map((project, i) => {

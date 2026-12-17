@@ -8,7 +8,7 @@ window.XQ_TRACKS = [
     finish: 'Finish line: build a clean report on your own.',
     icon: 'start',
     sections: [
-      { name: 'The basics', stops: ['firstday', 'functions', 'references', 'paper', 'cells', 'tables', 'ifs', 'text'] },
+      { name: 'The basics', stops: ['firstday', 'oops', 'functions', 'references', 'paper', 'cells', 'tables', 'ifs', 'text'] },
       { name: 'Getting confident', stops: ['sumifs', 'xlookup', 'condformat', 'charts', 'pivot', 'dashboard'] }
     ]
   },

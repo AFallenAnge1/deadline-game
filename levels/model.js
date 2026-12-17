@@ -94,7 +94,7 @@
     },
     lesson: [
       { title: 'Forecast the business', text: 'Start with revenue now and a growth rate. Each year multiplies once more: revenue now times (1 + growth) to the power of the year.', formula: '=$B$5*(1+$B$6)^A9' },
-      { title: 'Profit and time', text: 'Profit is a share of revenue. But profit in year 5 is worth less than profit today, so shrink it back with the discount rate. NPV adds the shrunk profits up.', formula: '=NPV(B5, B8:B12)' },
+      { title: 'Profit and time', text: 'Profit is a share of revenue. But profit in year 5 is worth less than profit today, so shrink it back with the discount rate. NPV adds the shrunk profits up. This is a simplified floor estimate: real valuations discount free cash flow and add a value for the years after year 5.', formula: '=NPV(B5, B8:B12)' },
       { title: 'From value to owners', text: 'Add the cash the company holds and take away its debt. What is left belongs to the owners.' },
       { title: 'Price per share', text: 'Divide by the number of shares, round to cents, and compare with the asking price. Every number is a formula, so a changed guess moves the answer.' }
     ],

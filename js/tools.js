@@ -547,7 +547,11 @@
     angle: 'On the Home tab: Orientation, then Angle Counterclockwise.',
     cellstyle: name => `On the Home tab: Cell Styles, then ${name}.`,
     clearfmt: 'On the Home tab: Clear, then Clear Formats.',
-    pastevalues: 'Copy the cells, then Home, Paste, Values, onto the same cells.'
+    pastevalues: 'Copy the cells, then Home, Paste, Values, onto the same cells.',
+    retype: text => `Double-click the cell, or press F2, so it reads ${text}, then press Enter.`,
+    erase: 'Press the Delete key.',
+    copyfrom: from => `Select ${from} and press Ctrl+C. Then click where the copy goes and press Ctrl+V.`,
+    movefrom: from => `Select ${from} and press Ctrl+X. Then click where it goes and press Ctrl+V.`
   };
 
   // Same arguments as XQExplain.lesson; returns a walkthrough for the tour player.

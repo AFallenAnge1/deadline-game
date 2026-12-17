@@ -25,7 +25,7 @@
       targets: [{ cell: 'A' + top, chart: want }],
       place: 'Task ' + index,
       text: o.text(block),
-      steps: [`Select ${block}, the headings too.`, `${o.where}.`, `Click on "Chart Title" and type ${o.want.title}.`],
+      steps: [`Select ${block}, the headings too.`, `${o.where}.`, `Click on "Chart Title" and type ${o.want.title}, then press [[Enter]].`],
       hints: o.hints
     };
   };

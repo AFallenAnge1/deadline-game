@@ -67,9 +67,9 @@
 
   const margin = XQKit.calc({
     inputs: [['Price each', price, money], ['Cost each', unitCost, money]],
-    answer: 'Profit margin', format: 'percent',
+    answer: 'Gross margin', format: 'percent',
     formula: c => `(${c.ref(0)}-${c.ref(1)})/${c.ref(0)}`,
-    parts: c => [[`(${c.ref(0)}-${c.ref(1)})`, 'What one item earns.'], [`/${c.ref(0)}`, 'As a share of the price. That is the margin.']],
+    parts: c => [[`(${c.ref(0)}-${c.ref(1)})`, 'What one item earns.'], [`/${c.ref(0)}`, 'As a share of the price. That is the gross margin, before fixed costs.']],
     tries: c => [{ [c.ref(0)]: c.v(0) + 5 }],
     text: c => 'What share of the price is profit? Divide what one item earns by the price. Format the answer as a percent.',
     hints: c => ['Earnings per item divided by the price.', 'Excel shows 0.4 as 40% when the box is formatted as a percent.', `=(${c.ref(0)}-${c.ref(1)})/${c.ref(0)}`]
@@ -136,11 +136,11 @@
     build: [
       ['D2', '=(B2-B3)*B4-B5', 1000, 'Profit is what one item earns, times the units, minus the fixed costs. Every guess is in its own cell. Type:'],
       ['D3', '=ROUNDUP(B5/(B2-B3),0)', 200, 'Break-even: how many to sell to cover the fixed costs, rounded up to whole items. Type:'],
-      ['D4', '=(B2-B3)/B2', 0.42, 'Margin is what one item earns divided by its price. 0.42 is 42 percent. Type:'],
+      ['D4', '=(B2-B3)/B2', 0.42, 'Gross margin is what one item earns divided by its price. 0.42 is 42 percent. Type:'],
       ['D5', '=(B7+B5)/B4+B3', 14.5, 'Which price reaches the profit you want? Work backwards. Goal Seek finds the same number by trial. Type:'],
       ['D6', '=B4*(1+B8)', 440, 'Units after growth: now, times one plus the growth rate. Type:'],
       ['D7', '=-PMT(B11/12,B12*12,B10)', 365.06, 'PMT is the monthly payment: rate for one month, number of months, amount. The minus shows it as money you pay. Type:'],
-      ['D8', '=NPER(B11/12,-B13,B10)', 25.63, 'NPER is how many months at 500 a month. Put a minus on the payment. Type:']
+      ['D8', '=NPER(B11/12,-B13,B10)', 25.63, 'NPER is how many months at 500 a month. 25.63 means 26 payments, the last one smaller. Put a minus on the payment. Type:']
     ],
     tips: [
       ['Tip: never type a guess inside a formula. Point at the cell that holds it, so you can change it later.'],

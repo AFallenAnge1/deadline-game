@@ -57,7 +57,7 @@
     },
 
     lesson: [
-      { title: 'Show Values As', text: 'Right-click a number, choose Show Values As, and pick % of Grand Total, % of Column Total or Running Total. The numbers become shares.' },
+      { title: 'Show Values As', text: 'Right-click a number, choose Show Values As, and pick % of Grand Total, % of Column Total or Running Total. The first two show shares. Running Total In adds them up as you go.' },
       { title: 'Slicers and timelines', text: 'A slicer is a set of buttons that filters the PivotTable. A timeline does the same for dates. Insert > Slicer or Insert > Timeline.' },
       { title: 'Grouping', text: 'Right-click a date in the PivotTable, choose Group, and pick Months. Hundreds of dates become twelve rows.' },
       { title: 'Calculated fields', text: 'Need a figure that is not in the list, like profit? PivotTable Analyze > Fields, Items & Sets > Calculated Field, and type =Amount-Cost.' },

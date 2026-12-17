@@ -302,7 +302,8 @@
         edge = Math.max(0, ...[...report.querySelectorAll('td span')].filter(s => s.textContent).map(s => s.getBoundingClientRect().right - box.left));
         limit = report.getBoundingClientRect().right - box.left - 80;
       }
-      const x = Math.max(0, Math.min(edge + 24, limit));
+      // No free columns beside the sheet: stand in the lane outside the window.
+      const x = !report && edge + 24 > limit - 68 ? box.width - 64 : Math.max(0, Math.min(edge + 24, limit));
       let y = box.height - 130;
       if (target) {
         const r = target.getBoundingClientRect();

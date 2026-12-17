@@ -42,12 +42,12 @@
 
       chapter('insertcells', 'Task 4: a missing code', [
         { say: 'K-3 is missing. Click L4, where it belongs.', do: { click: 'cell:L4' }, then: { active: 'Stock!L4' } },
-        { say: 'Insert Cells. In Excel: right-click, Insert, Shift cells down.', do: { click: 'tool:insertcells' }, then: { op: ['L4', 'insertcells'] } },
+        { say: 'Insert Cells. In Excel: right-click, Insert, choose Shift cells down, then OK.', do: { click: 'tool:insertcells' }, then: { op: ['L4', 'insertcells'] } },
         { say: 'Now type K-3 into the gap.', do: { click: 'tool:typevalue' }, then: { op: ['L4', 'typevalue', 'K-3'], active: null } },
         { say: 'Only column L moved. Now you try Task 4.', point: 'cell:L4', happy: true }
       ]),
 
-      click('deletecells', 'Task 5: a double tag', 'T-2 is there twice. Click M4.', 'M4', 'Delete Cells. In Excel: right-click, Delete, Shift cells up.', 'deletecells', undefined, 'The tags below moved up. Now you try Task 5.'),
+      click('deletecells', 'Task 5: a double tag', 'T-2 is there twice. Click M4.', 'M4', 'Delete Cells. In Excel: right-click, Delete, choose Shift cells up, then OK.', 'deletecells', undefined, 'The tags below moved up. Now you try Task 5.'),
 
       drag('painter', 'Task 6: copy a look', 'Drag across H6 to J6. These want the look of A1.', 'H6', 'J6', 'Format Painter. In Excel: click A1, Home, Format Painter, then drag here.', 'painter', 'A1', 'Same look, no picking colors. Now you try Task 6.'),
 

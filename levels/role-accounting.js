@@ -60,12 +60,13 @@
 
   /* ---------- 3. Duplicate invoice numbers ---------- */
   const duplicates = XQKit.table({
-    heads: ['Invoice', 'Supplier', 'Amount', 'Check'], lockInputs: false,
+    heads: ['Invoice', 'Customer', 'Amount', 'Check'], lockInputs: false,
     styles: ['input', 'input', 'inputMoney'],
     rows: random => {
       const ids = invoices(random, 12);
-      const all = random.shuffle([...ids, ids[0], ids[1], ids[2]]);
-      return all.map(id => [id, random.pick(CUSTOMERS), cents(random, 50, 3000)]);
+      const bills = ids.map(id => [id, random.pick(CUSTOMERS), cents(random, 50, 3000)]);
+      // A double bill repeats the number, the company and the amount.
+      return random.shuffle([...bills, ...bills.slice(0, 3).map(b => [...b])]);
     },
     need: (r, c) => ['A' + r, 'A' + c.first, 'A' + c.last],
     formula: (r, c) => `IF(COUNTIFS(${c.lock('A')},A${r})>1,"Duplicate","OK")`,
@@ -170,8 +171,8 @@
       button: 'Start the close.'
     },
     lesson: [
-      { title: 'Matching', text: 'Matching means finding each invoice on the bank statement. A lookup does it, and can say Missing when there is no line.', formula: '=XLOOKUP(A2,F:F,G:G,"Missing")' },
-      { title: 'Double bills', text: 'If an invoice number shows up twice, check it before anyone pays.', formula: '=COUNTIFS(A:A,A2)' },
+      { title: 'Matching', text: 'Matching means finding each invoice on the bank statement. A lookup does it, and can say Missing when there is no line. XLOOKUP needs Excel 2021 or Microsoft 365.', formula: '=XLOOKUP(A2,F:F,G:G,"Missing")' },
+      { title: 'Double bills', text: 'If the same invoice number, company and amount show up twice, check it before anyone pays.', formula: '=COUNTIFS(A:A,A2)' },
       { title: 'Aging', text: 'Aging sorts unpaid money by how late it is. The older it gets, the harder it is to collect.', formula: '=MAX(0,B1-C2)' }
     ],
     guided: list,

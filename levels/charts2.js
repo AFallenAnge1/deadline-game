@@ -38,8 +38,8 @@
 
   const alt = guided => ({ top }) => job(top, 'alt', {}, ['A1', 'alttext', 'Column chart of sales by month'],
     'Give the "Monthly sales" chart alternative text that says it shows sales by month.',
-    ['Alternative text is what a screen reader says in place of the picture.', 'Right-click the chart > Edit Alt Text, and write a sentence with the word sales in it.'],
-    guided ? ['Right-click the Monthly sales chart.', 'Choose View Alt Text.', 'Type: Column chart of sales by month.'] : undefined);
+    ['Alternative text is what a screen reader says in place of the picture.', 'Right-click the chart > Edit Alt Text (or View Alt Text), and write a sentence with the word sales in it.'],
+    guided ? ['Right-click the Monthly sales chart.', 'Choose Edit Alt Text (or View Alt Text).', 'Type: Column chart of sales by month.'] : undefined);
 
   const style = guided => ({ top }) => job(top, 'style', {}, ['A1', 'chartstyle'],
     'Give the "Monthly sales" chart a different chart style.',

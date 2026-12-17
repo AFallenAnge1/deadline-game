@@ -101,7 +101,7 @@
       button: 'Show me how to sit it.'
     },
     lesson: [
-      { title: 'Match the tool to the job', text: 'Find one thing: XLOOKUP. Add by conditions: SUMIFS. Average by group: AVERAGEIF. Decide in steps: nested IF. Tame errors: IFERROR.' },
+      { title: 'Match the tool to the job', text: 'Find one thing: XLOOKUP (Excel 2021 or Microsoft 365). Add by conditions: SUMIFS. Average by group: AVERAGEIF. Decide in steps: nested IF. Tame errors: IFERROR.' },
       { title: 'Test the edges', text: 'The checker tries the edge values: exactly on the limit, one under, one over, a zero. Think about them yourself before you submit.' },
       { title: 'Lock the lists', text: 'Ranges that every row uses need $ so they do not slide when you copy. Check the last row.', formula: '=SUMIFS($C$6:$C$11,$A$6:$A$11,A6)' },
       { title: 'One step at a time', text: 'Build the inner part first (the division, the FIND), check it, then wrap it in the outer function.' }

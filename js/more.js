@@ -168,6 +168,20 @@
     return table.totalsRows && table.totals.Qty === 'average' ? null : 'The Total Row should show the average of Qty: Table Design > Total Row, then pick Average in the Qty total cell.';
   }
 
+  /* ---------- fix, delete, copy and move ---------- */
+  function oopsProblem(book, mission, want) {
+    const cells = book.sheets[mission.dataSheet] || {};
+    const v = ref => (cells[ref] || {}).v;
+    const empty = list => list.every(r => v(r) === undefined || String(v(r)).trim() === '');
+    const holds = list => Object.entries(list).every(([ref, x]) => String(v(ref) === undefined ? '' : v(ref)).trim() === x);
+    if (want.prop === 'fixword') return holds({ E1: 'Address' }) ? null : 'E1 should read "Address": double-click it, fix the spelling and press Enter.';
+    if (want.prop === 'eraseone') return empty(['G2']) && v('G1') === 'Notes' ? null : 'G2 should be empty and Notes should stay above it: click G2 and press Delete.';
+    if (want.prop === 'erasemany') return empty(['I2', 'I3', 'I4']) && v('I1') === 'Draft' ? null : 'I2 to I4 should be empty and Draft should stay: drag over I2:I4 and press Delete.';
+    const sizes = ['Sizes', 'Small', 'Medium', 'Large'];
+    if (want.prop === 'copyblock') return sizes.every((x, i) => v('K' + (i + 1)) === x && v('M' + (i + 1)) === x) ? null : 'K1:K4 and M1:M4 should both hold the Sizes list: select K1:K4, Ctrl+C, click M1, Ctrl+V.';
+    return holds({ E8: 'Contact', E9: 'Dana' }) && empty(['E5', 'E6']) ? null : 'Contact and Dana belong in E8:E9, with E5:E6 left empty: select E5:E6, Ctrl+X, click E8, Ctrl+V.';
+  }
+
   const checker = (key, problem) => ({
     check(book, mission) {
       if (!book.sheets[mission.dataSheet]) return { fatal: `The ${mission.dataSheet} sheet is missing. Download a fresh workbook and try again.` };
@@ -186,6 +200,7 @@
   window.XQCheckers.inspect = checker('inspect', inspectProblem);
   window.XQCheckers.moving = checker('inspect', movingProblem);
   window.XQCheckers.finishing = checker('inspect', finishingProblem);
+  window.XQCheckers.oops = checker('inspect', oopsProblem);
 
   if (!window.XQTools) return; // the voice-line collector loads the walkthroughs without the game
 
@@ -476,6 +491,31 @@
       for (const name of ['North', 'South']) book.styles[name] = state.grouped ? { A1: { bold: true } } : {};
     },
     status: state => (state.merges && 'grouped' in state ? banner(`Other sheets: North and South · Their headings: ${state.grouped ? 'bold on both' : 'plain'}`) : '')
+  });
+
+  /* ---------- fix, delete, copy and move ---------- */
+  XQTools.add({
+    skill: 'oops',
+    buttons: [['retype', '✎ Edit the cell…'], ['erase', '⌫ Delete key'], ['copyfrom', '⧉ Paste a copy of…'], ['movefrom', '✂ Paste what I cut from…']],
+    forms: { retype: 'New text:', copyfrom: 'Copied from:', movefrom: 'Cut from:' },
+    start() {},
+    apply(state, { refs, first, tool, argument }) {
+      const text = String(argument || '').trim();
+      if (!refs.length) return;
+      if (tool === 'retype' && text) state.cells[refs[0]] = { v: isNaN(Number(text)) ? text : Number(text) };
+      else if (tool === 'erase') refs.forEach(ref => { delete state.cells[ref]; });
+      else if ((tool === 'copyfrom' || tool === 'movefrom') && /^[A-Z]+\d+(:[A-Z]+\d+)?$/i.test(text)) {
+        const [a, b] = corners(text.toUpperCase());
+        const held = [];
+        for (let r = a.row; r <= b.row; r++) for (let c = a.col; c <= b.col; c++) {
+          const cell = state.cells[at(c, r)];
+          if (cell) held.push([first.col + (c - a.col), first.row + (r - a.row), { ...cell }]);
+          if (tool === 'movefrom') delete state.cells[at(c, r)];
+        }
+        for (const [c, r, cell] of held) state.cells[at(c, r)] = cell;
+      }
+    },
+    book() {}
   });
 
   /* ---------- finishing touches ---------- */

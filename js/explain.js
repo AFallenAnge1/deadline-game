@@ -280,7 +280,7 @@
     return null;
   }
 
-  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, page: window.XQTools, layout: window.XQTools, names: window.XQTools, tables2: window.XQTools, charts2: window.XQTools, inspect: window.XQTools, moving: window.XQTools, finishing: window.XQTools, data: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
+  const teacher = skill => ({ cf: window.XQCf, pivot: window.XQPivot, chart: window.XQChart, format: window.XQTools, list: window.XQTools, page: window.XQTools, layout: window.XQTools, names: window.XQTools, tables2: window.XQTools, charts2: window.XQTools, inspect: window.XQTools, moving: window.XQTools, oops: window.XQTools, finishing: window.XQTools, data: window.XQTools, logic: window.XQLogic }[skill] || { lesson });
 
   /* open({ mission, book, task, columns }) shows the lesson over the current screen. */
   function open({ mission, book, task, columns }) {

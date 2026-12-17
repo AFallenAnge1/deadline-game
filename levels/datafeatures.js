@@ -92,7 +92,7 @@
     const range = `A${top + 2}:B${top + 4}`;
     return job(top, block(top, ['Month', 'Sales'], rows), { kind: 'group', range, rows: [top + 2, top + 4], not: [[top + 5, top + 5]] }, [[range, 'group']], {
       text: `Group the three month rows in ${range} so they can be folded away, leaving the Quarter total visible on its own.`,
-      steps: [`Select ${range}.`, 'Open Data > Group.'],
+      steps: [`Select ${range}.`, 'Open Data > Group. If Excel asks, choose Rows, then OK.'],
       hints: ['Group the detail rows, not the total.', `Select the three month rows, ${range}, then Data > Group.`]
     });
   };
@@ -157,7 +157,7 @@
     ],
     tips: [
       ['Tip: in a number format, text goes in "quotes" and each part of a code is separated by semicolons: positive; negative; zero; text.'],
-      ['Tip: select only the data before Remove Duplicates, not the headings, or Excel treats the headings as data.'],
+      ['Tip: in Remove Duplicates, tick My data has headers, so your headings are not treated as data.'],
       ['Tip: validation does not check numbers already in the cell, only new entries. Good luck!']
     ]
   });

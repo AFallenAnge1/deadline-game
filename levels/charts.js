@@ -33,7 +33,7 @@
   const steps = (button, title, labels) => block => [
     `Select ${block}, the headings too.`,
     `Insert > Charts > ${button}.`,
-    `Click on "Chart Title" and type ${title}.`,
+    `Click on "Chart Title" and type ${title}, then press [[Enter]].`,
     ...(labels ? ['Click the chart, then the [[+]] button beside it, and tick Data Labels.'] : [])
   ];
 

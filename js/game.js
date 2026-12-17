@@ -209,7 +209,7 @@
     const skill = XQExplain.skillOf(mission, all[i].targets[0]);
     // In the boss mission, charts and formatting are practised on totals that are already filled in.
     const ready = level.checker === 'dashboard' && (skill === 'chart' || skill === 'cf') ? XQCheckers.dashboard.filled(mission) : mission;
-    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, page: XQTools.practice, layout: XQTools.practice, names: XQTools.practice, tables2: XQTools.practice, charts2: XQTools.practice, inspect: XQTools.practice, moving: XQTools.practice, finishing: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start)({
+    ({ cf: XQCf.practice, pivot: XQPivot.practice, chart: XQChart.practice, format: XQTools.practice, list: XQTools.practice, page: XQTools.practice, layout: XQTools.practice, names: XQTools.practice, tables2: XQTools.practice, charts2: XQTools.practice, inspect: XQTools.practice, moving: XQTools.practice, oops: XQTools.practice, finishing: XQTools.practice, data: XQTools.practice }[skill] || XQPractice.start)({
       container: document.getElementById('try'),
       mission: ready,
       index: i,
@@ -339,7 +339,7 @@
         <div><strong>1.</strong> <button class="primary" id="download">${timed && !started ? 'Download and start the clock' : 'Download workbook'}</button>
           <small>${esc(mission.fileName)}</small>
           ${mission.extraFile ? `<button id="extra">Download ${esc(mission.extraFile.name)}</button>` : ''}</div>
-        <div><strong>2.</strong> Open it in Excel. (Can't find it? Press <kbd>Ctrl</kbd>+<kbd>J</kbd> in your browser, or look in your Downloads folder.) If a yellow bar appears, click <em>Enable Editing</em>. ${['format', 'list', 'data', 'page', 'layout', 'names', 'tables2', 'charts2', 'inspect', 'moving', 'finishing'].includes(level.checker) ? 'Do the tasks' : 'Fill the yellow cells'} and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
+        <div><strong>2.</strong> Open it in Excel. (Can't find it? Press <kbd>Ctrl</kbd>+<kbd>J</kbd> in your browser, or look in your Downloads folder.) If a yellow bar appears, click <em>Enable Editing</em>. ${['format', 'list', 'data', 'page', 'layout', 'names', 'tables2', 'charts2', 'inspect', 'moving', 'oops', 'finishing'].includes(level.checker) ? 'Do the tasks' : 'Fill the yellow cells'} and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</div>
         <div><strong>3.</strong> <label class="drop" id="drop">Drop your saved workbook here, or click to choose it
           <input type="file" id="upload" accept=".xlsx,.xlsm"></label>
           <small>Your file is read inside this browser. It is never sent anywhere.</small></div>
