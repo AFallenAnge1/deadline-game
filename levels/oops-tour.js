@@ -22,36 +22,41 @@
       chapter('basics', 'Mistakes are normal', [
         { say: 'Pip here! Everyone types things wrong. Good workers know how to fix them.', point: 'cell:E1' },
         { say: 'First, the safety net. [[Ctrl]] and [[Z]] takes back your last step. Press it again to go further back.' },
-        { say: 'The buttons above the sheet stand in for keys here. I will tell you the real keys.', point: 'tool:retype', happy: true }
+        { say: 'You will use the same keys here as in real Excel.', point: 'cell:E1', happy: true }
       ]),
 
       chapter('fixword', 'Task 1: fix a spelling', [
         { say: 'E1 is spelled wrong. Click it.', do: { click: 'cell:E1' }, then: { active: 'Stock!E1' } },
-        { say: 'In Excel, press [[F2]] or double-click to edit inside the cell, then press [[Enter]].', do: { click: 'tool:retype' }, then: { op: ['E1', 'retype', 'Address'], active: null } },
+        { say: 'Press [[F2]] to edit inside the cell. Double-clicking does the same.', point: 'cell:E1', do: { key: 'F2' }, then: {} },
+        { say: 'Now you would type the missing d. Then press [[Enter]] to keep it.', point: 'cell:E1', do: { key: 'Enter' }, then: { op: ['E1', 'retype', 'Address'], active: null } },
         { say: 'Fixed. Now you try Task 1.', point: 'cell:E1', happy: true }
       ]),
 
       chapter('eraseone', 'Task 2: clear a mistake', [
         { say: 'G2 should not be there. Click it.', do: { click: 'cell:G2' }, then: { active: 'Stock!G2' } },
-        { say: 'Press the [[Delete]] key. The cell stays, and only what was in it goes.', do: { click: 'tool:erase' }, then: { op: ['G2', 'erase'], active: null } },
+        { say: 'Press the [[Delete]] key. The cell stays, and only what was in it goes.', point: 'cell:G2', do: { key: 'Delete' }, then: { op: ['G2', 'erase'], active: null } },
         { say: 'Empty. Now you try Task 2.', point: 'cell:G2', happy: true }
       ]),
 
       chapter('erasemany', 'Task 3: clear several', [
         { say: 'You can empty many cells at once. Drag from I2 down to I4.', do: { drag: ['I2', 'I4'] }, then: { range: 'I2:I4' } },
-        { say: 'One press of [[Delete]] empties them all.', do: { click: 'tool:erase' }, then: { op: ['I2:I4', 'erase'], range: null } },
+        { say: 'One press of [[Delete]] empties them all.', point: 'cell:I2', do: { key: 'Delete' }, then: { op: ['I2:I4', 'erase'], range: null } },
         { say: 'All gone at once. Now you try Task 3.', point: 'cell:I2', happy: true }
       ]),
 
       chapter('copyblock', 'Task 4: copy a list', [
-        { say: 'To copy, you would select K1 to K4 and press [[Ctrl]] and [[C]]. Then click M1.', do: { click: 'cell:M1' }, then: { active: 'Stock!M1' } },
-        { say: 'Then press [[Ctrl]] and [[V]] to paste. This button does both here.', do: { click: 'tool:copyfrom' }, then: { op: ['M1', 'copyfrom', 'K1:K4'], active: null } },
+        { say: 'To copy a list, first drag from K1 down to K4.', do: { drag: ['K1', 'K4'] }, then: { range: 'K1:K4' } },
+        { say: 'Hold [[Ctrl]] and tap [[C]] to copy.', point: 'cell:K1', do: { key: 'Ctrl+C' }, then: {} },
+        { say: 'Click M1, where the copy goes.', do: { click: 'cell:M1' }, then: { range: null, active: 'Stock!M1' } },
+        { say: 'Hold [[Ctrl]] and tap [[V]] to paste.', point: 'cell:M1', do: { key: 'Ctrl+V' }, then: { op: ['M1', 'copyfrom', 'K1:K4'], active: null } },
         { say: 'Two lists now, and the first one stayed. Now you try Task 4.', point: 'cell:M1', happy: true }
       ]),
 
       chapter('moveblock', 'Task 5: move the contact', [
-        { say: 'To move, you would select E5 to E6 and press [[Ctrl]] and [[X]]. Then click E8.', do: { click: 'cell:E8' }, then: { active: 'Stock!E8' } },
-        { say: 'Paste with [[Ctrl]] and [[V]]. The old cells empty out.', do: { click: 'tool:movefrom' }, then: { op: ['E8', 'movefrom', 'E5:E6'], active: null } },
+        { say: 'To move something, first drag from E5 down to E6.', do: { drag: ['E5', 'E6'] }, then: { range: 'E5:E6' } },
+        { say: 'Hold [[Ctrl]] and tap [[X]] to cut.', point: 'cell:E5', do: { key: 'Ctrl+X' }, then: {} },
+        { say: 'Click E8, where it goes.', do: { click: 'cell:E8' }, then: { range: null, active: 'Stock!E8' } },
+        { say: 'Paste with [[Ctrl]] and [[V]]. The old cells empty out.', point: 'cell:E8', do: { key: 'Ctrl+V' }, then: { op: ['E8', 'movefrom', 'E5:E6'], active: null } },
         { say: 'Cut moves, copy duplicates. Now you try Task 5.', point: 'cell:E8', happy: true }
       ]),
 

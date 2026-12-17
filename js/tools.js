@@ -355,7 +355,10 @@
       list = `<div class="xl-cfbar"><span>Show only ${esc((state.cells[F.numToCol(col) + 1] || {}).v)}:</span>${values.map(v =>
         `<button type="button" data-t="pick:${esc(v)}">${esc(v)}</button>`).join('')}<button type="button" data-t="pick:">Show all</button></div>`;
     }
-    return `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>${status}${setup}${extras.filter(e => e.skill === skill && e.status).map(e => e.status(state)).join('')}${list}`;
+    const keys = skill === 'oops' && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const tools = keys ? '<div class="xl-cfbar xl-status">Use your keyboard, as in Excel: F2 or double-click to edit · Delete · Ctrl+C copy · Ctrl+X cut · Ctrl+V paste · Ctrl+Z undo</div>'
+      : `<div class="xl-cfbar xl-tools">${BUTTONS[skill].map(([id, name]) => `<button type="button" data-t="tool:${id}">${esc(name)}</button>`).join('')}</div>`;
+    return `${tools}${status}${setup}${extras.filter(e => e.skill === skill && e.status).map(e => e.status(state)).join('')}${list}`;
   }
 
   /* ---------- "Try it" ---------- */
@@ -365,6 +368,7 @@
   function stop() {
     if (!live) return;
     document.removeEventListener('pointerup', live.onUp);
+    if (live.onKey) document.removeEventListener('keydown', live.onKey, true);
     live = null;
   }
 
@@ -425,6 +429,7 @@
       grid.innerHTML = view(saved.state, me.from === me.to ? { active: me.from } : { range: me.range });
       [grid.scrollTop, grid.scrollLeft] = at;
       $('.xl-name').textContent = range();
+      if (skill === 'oops') $('.xl-formula').textContent = String((saved.state.cells[me.from] || {}).v ?? '');
       $('.xl-toolbox').innerHTML = bar(buttons, me.panel, saved.state, me.form);
     }
 
@@ -441,6 +446,7 @@
     }
 
     function act(op) {
+      (saved.history = saved.history || []).push(copy(saved.state));
       apply(saved.state, op);
       me.touched = true;
       draw();
@@ -478,13 +484,90 @@
       }
     });
 
+    // Typing inside a cell. `text` is what the box starts with.
+    function edit(ref, text) {
+      me.from = me.to = ref;
+      draw();
+      const td = grid.querySelector(`[data-t="cell:${ref}"]`);
+      if (!td) return;
+      const box = document.createElement('input');
+      box.className = 'xl-edit';
+      box.setAttribute('aria-label', `Editing ${ref}`);
+      box.value = text;
+      td.textContent = '';
+      td.appendChild(box);
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(box.value.length, box.value.length);
+      let done = false;
+      const finish = keep => {
+        if (done) return;
+        done = true;
+        me.editing = null;
+        const before = String((saved.state.cells[ref] || {}).v ?? '');
+        if (keep && box.value !== before) act([ref, box.value.trim() ? 'retype' : 'erase', box.value]);
+        else draw();
+      };
+      me.editing = finish;
+      box.addEventListener('input', () => { $('.xl-formula').textContent = box.value; });
+      box.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      box.addEventListener('blur', () => { if (box.isConnected) finish(true); });
+    }
+
+    if (skill === 'oops') {
+      me.onKey = e => {
+        if (!grid.isConnected || e.target.closest('input, textarea, select') || document.querySelector('dialog[open]')) return;
+        const ctrl = e.ctrlKey || e.metaKey, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        const at = F.parseCell(me.from);
+        const held = String((saved.state.cells[me.from] || {}).v ?? '');
+        const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], Enter: [0, 1] };
+        if (key === 'F2') edit(me.from, held);
+        else if (key === 'Delete') act([me.range, 'erase']);
+        else if (key === 'Backspace') edit(me.from, '');
+        else if (ctrl && (key === 'c' || key === 'x')) {
+          me.clip = { range: me.range, cut: key === 'x' };
+          coach.note(`<div>${me.clip.cut ? 'Cut' : 'Copied'} ${esc(me.range)}. Click where it goes, then press Ctrl+V.</div>`);
+        } else if (ctrl && key === 'v') {
+          if (!me.clip) return;
+          const clip = me.clip;
+          if (clip.cut) me.clip = null;
+          act([me.range, clip.cut ? 'movefrom' : 'copyfrom', clip.range]);
+        } else if (ctrl && key === 'z') {
+          const last = (saved.history || []).pop();
+          if (!last) return;
+          saved.state = last;
+          draw();
+          judge();
+        } else if (!ctrl && arrows[key]) {
+          me.from = me.to = F.numToCol(Math.max(1, at.col + arrows[key][0])) + Math.max(1, at.row + arrows[key][1]);
+          draw();
+        } else if (!ctrl && !e.altKey && e.key.length === 1) edit(me.from, e.key);
+        else return;
+        e.preventDefault();
+      };
+      document.addEventListener('keydown', me.onKey, true);
+    }
+
+    let pressed = { ref: null, time: 0 };
     grid.addEventListener('pointerdown', e => {
+      if (e.target.closest('.xl-edit')) return;
       const hit = e.target.closest('[data-t^="cell:"]');
       if (!hit) return;
       e.preventDefault();
+      if (me.editing) me.editing(true);
+      const ref = hit.dataset.t.slice(5);
+      // Two quick presses on one cell open it, like a double-click in Excel.
+      const twice = skill === 'oops' && pressed.ref === ref && e.timeStamp - pressed.time < 450;
+      pressed = { ref, time: e.timeStamp };
+      if (twice) return edit(ref, String((saved.state.cells[ref] || {}).v ?? ''));
+      // A focused button would otherwise swallow Enter.
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       me.dragging = true;
       me.panel = null;
-      me.from = me.to = hit.dataset.t.slice(5);
+      me.from = me.to = ref;
       draw();
     });
     grid.addEventListener('pointerover', e => {
@@ -498,6 +581,8 @@
 
     coach.onReset(() => {
       saved.state = copy(start);
+      saved.history = [];
+      me.clip = null;
       me.touched = false;
       me.panel = null;
       draw();

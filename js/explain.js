@@ -242,7 +242,9 @@
         const need = describe(target.range, true);
         say(`First the biggest: MAX of ${need.words}.`, { formula: answerText, mark: [1, answerText.indexOf('-')], ...at(need, 'good') });
         say(`Then a minus sign, and the smallest: MIN of the same list.`, { formula: answerText, mark: [answerText.indexOf('-'), answerText.length], ...at(need, 'good') });
-      } else if (target.kind !== 'type' && target.kind !== 'text') {
+      } else if (target.formula || !target.refs) {
+        if (target.kind !== 'type' && target.kind !== 'text') say(`Here is the formula. Read it left to right: each cell name is a number it picks up.`, { formula: answerText });
+      } else {
         target.refs.forEach(ref => {
           const need = describe(ref);
           // The answer may write the cell with $ signs.
@@ -310,14 +312,17 @@
     const mission = XQMission.create(level, 'guided', seed);
     const index = mission.tasks.findIndex(t => t.demo === id);
     const task = mission.tasks[index], target = task.targets[0];
-    const empty = { charts: [], pivots: [], sheets: { [mission.taskSheet]: {} } };
-    const tour = teacher(skillOf(mission, target)).lesson(mission, empty, target, '', level.guided.colWidths);
+    const skill = teacher(skillOf(mission, target));
+    // Formula walkthroughs need the sheet's numbers; button walkthroughs draw their own screens.
+    const sheets = skill.lesson === lesson ? XQPractice.makeSheets(mission) : { [mission.taskSheet]: {} };
+    const tour = skill.lesson({ ...mission }, { charts: [], pivots: [], names: {}, tables: {}, sheets }, target, '', level.guided.colWidths);
     const chapter = tour.chapters[0], steps = chapter.steps;
     chapter.id = id;
     chapter.title = `Task ${index + 1}: ${task.title}`;
     chapter.goal = task.text;
     steps[0].say = `Pip here! Watch me do Task ${index + 1}: ${task.title}. Then you do it.`;
-    steps[steps.length - 1].say = `That is it. Now you try Task ${index + 1}.`;
+    const more = task.targets.length > 1 ? ` The other yellow cells work the same way, one row or column along.` : '';
+    steps[steps.length - 1].say = `That is it.${more} Now you try Task ${index + 1}.`;
     steps.forEach((step, i) => {
       if (!i || i === steps.length - 1 || !step.point) return;
       const range = String((steps[i + 1].show || {}).range || '').split(':');

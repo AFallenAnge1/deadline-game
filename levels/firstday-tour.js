@@ -103,6 +103,39 @@
       },
 
       {
+        id: 'average',
+        title: 'Task 5: a typical day',
+        sheet: 'Warm-up',
+        sheets: {
+          'Warm-up': warmup([2, 3, 4, 5, 7, 8],
+            { A2: 'Bills', A3: 'Bakery', B3: '$90', A4: 'Deli', B4: '$150', A5: 'Drinks', B5: '$60', A7: 'Budget', B7: '$500', A8: 'Typical bill' },
+            ['B8'])
+        },
+        steps: [
+          { say: 'First tool: AVERAGE finds the mean of a list: the total shared out evenly. Click B8.', do: { click: 'cell:B8' }, then: { active: at('B8'), edit: at('B8') } },
+          { say: 'It works like SUM, with a different word. Type:', point: 'cell:B8', do: { type: '=AVERAGE(' }, then: { formula: '=AVERAGE(' } },
+          { say: 'Drag over the bills, from B3 down to B5.', do: { drag: ['B3', 'B5'] }, then: { formula: '=AVERAGE(B3:B5', range: 'B3:B5' } },
+          { say: 'Close it with ) and press Enter. Now you try Task 5.', point: 'fbar', show: { edit: at('B8'), formula: '=AVERAGE(B3:B5)', range: 'B3:B5' }, happy: true }
+        ]
+      },
+
+      {
+        id: 'left',
+        title: 'Task 6: what is left',
+        sheet: 'Warm-up',
+        sheets: {
+          'Warm-up': warmup([2, 3, 4, 5, 7, 8],
+            { A2: 'Bills', A3: 'Bakery', B3: '$90', A4: 'Deli', B4: '$150', A5: 'Drinks', B5: '$60', A7: 'Budget', B7: '$500', A8: 'Money left' },
+            ['B8'])
+        },
+        steps: [
+          { say: 'To see what is left, start with the budget. Click B8.', do: { click: 'cell:B8' }, then: { active: at('B8'), edit: at('B8') } },
+          { say: 'Second tool: to take away, use the minus sign. Money left is the budget, minus all the bills.', point: 'fbar', show: { edit: at('B8'), formula: '=B7-SUM(B3:B5)', range: 'B3:B5' } },
+          { say: 'Press Enter to keep it. Now you try Task 6.', point: 'fbar', happy: true }
+        ]
+      },
+
+      {
         id: 'file',
         title: 'Using your real file',
         sheet: 'Warm-up',

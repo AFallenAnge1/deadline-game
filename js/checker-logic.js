@@ -162,10 +162,16 @@
     const answer = '=' + target.formula;
     const result = String(XQPractice.answer(mission, target.cell, target.formula));
     const steps = [];
-    const say = (text, formula, mark, glow, extra = {}) => steps.push({
-      say: text, happy: !!extra.happy, point: glow && glow.length ? `cell:${glow[0]}` : 'fbar',
-      show: { sheet, active: home, formula, mark: mark || [0, 0], glow: (glow || []).map(r => `${sheet}!${r}`), values: extra.values || {} }
-    });
+    // A piece that reads another sheet turns to that sheet, so Pip points at the right cells.
+    const data = mission.dataSheet;
+    const say = (text, formula, mark, glow, extra = {}) => {
+      const keys = (glow || []).map(r => r.includes('!') ? r.replace(/'/g, '') : `${sheet}!${r}`);
+      const view = data && keys[0] && keys[0].startsWith(data + '!') ? data : sheet;
+      steps.push({
+        say: text, happy: !!extra.happy, point: keys.length ? `cell:${keys[0].slice(keys[0].indexOf('!') + 1)}` : 'fbar',
+        show: { sheet: view, active: home, formula, mark: mark || [0, 0], glow: keys, values: extra.values || {} }
+      });
+    };
 
     const mine = theirs[target.cell] && theirs[target.cell].f;
     say(`Let's look at ${target.cell} together. ${issue} We'll build it one piece at a time.`, mine ? '=' + mine : '', null, [target.cell]);
@@ -173,7 +179,9 @@
     for (const [piece, words] of target.parts) {
       const at = answer.indexOf(piece, from);
       from = at + piece.length;
-      say(words, answer, [at, from], [...reads(piece)]);
+      // reads() drops the sheet name, so put it back for pieces that look at the data sheet.
+      const away = data && piece.includes(data + '!') ? data + '!' : '';
+      say(words, answer, [at, from], [...reads(piece)].map(ref => away + ref));
     }
     const filled = { [home]: result };
     if (target.spill && !target.random) {
@@ -185,9 +193,21 @@
     const cells = {};
     for (const [ref, c] of Object.entries(mission.taskCells)) if (c.v !== undefined && ref !== 'A2') cells[ref] = String(XQPractice.display(c.s, c));
     const rows = Math.max(...Object.keys(mission.taskCells).map(r => F.parseCell(r).row));
+    const other = {};
+    if (data) {
+      const filledIn = XQPractice.makeSheets(mission)[data];
+      other[data] = {
+        header: true,
+        cols: mission.columns.map((c, i) => [F.numToCol(i + 1), Math.round(c.width * 7) + 8]),
+        rows: Array.from({ length: mission.rows.length + 1 }, (_, i) => i + 1),
+        cells: Object.fromEntries(Object.entries(filledIn).map(([ref, c]) => [ref, String(XQPractice.display(F.parseCell(ref).row === 1 ? 'plain' : c.s, c))])),
+        yellow: []
+      };
+    }
     return {
-      tabs: [sheet], scroll: true,
+      tabs: data ? [sheet, data] : [sheet], scroll: true,
       sheets: {
+        ...other,
         [sheet]: {
           cols: columns.map((w, i) => [F.numToCol(i + 1), Math.round(w * 7) + 8]),
           rows: Array.from({ length: rows }, (_, i) => i + 1),

@@ -489,3 +489,5 @@ body.map .hud small { display: inline; margin-right: 6px; }
 /* Pretend conditional formats. */
 .xl-grid td.has-scale { background: #b7e1c4; }
 .xl-grid td.has-bar { background: linear-gradient(90deg, #8ab4f8 65%, transparent 65%); }
+
+.xl-edit { width: 100%; box-sizing: border-box; font: inherit; border: 2px solid var(--green); padding: 0 2px; background: #fff; }

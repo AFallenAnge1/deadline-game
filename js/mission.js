@@ -63,7 +63,7 @@
       // Formatting tasks point at cells that already hold data; formula tasks get empty yellow cells.
       for (const target of block.targets) if (!target.rule && !target.pivot && !target.chart && !target.look && !target.list && !target.page && !target.layout && !target.names && !target.tables2 && !target.charts2 && !target.inspect) for (const ref of spillCells(target)) cells[ref] = { s: target.format === 'number' ? 'answerNumber' : target.format === 'percent' ? 'answerPct' : target.format === 'date' ? 'answerDate' : 'answer' };
       // A task's wording can depend on the numbers and cells it was built with.
-      tasks.push({ id: task.id, title: task.title, text: block.text || task.text, hints: block.hints || task.hints, steps: block.steps || task.steps, demo: task.demo, targets: block.targets, place: block.place });
+      tasks.push({ id: task.id, title: task.title, text: block.text || task.text, hints: block.hints || task.hints, steps: block.steps || task.steps, demo: task.demo, fromHints: block.fromHints, targets: block.targets, place: block.place });
       const used = [...Object.keys(block.cells), ...block.targets.flatMap(spillCells)].map(r => XQFormula.parseCell(r).row);
       row = Math.max(...used) + 2;
     });

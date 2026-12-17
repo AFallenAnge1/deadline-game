@@ -584,6 +584,8 @@
         }
         if (!quiet) XQSound.play('solved');
       },
+      // A plain message, not a mistake.
+      note(html) { tell(html, true); },
       wrong(html, quiet, explain) {
         tell(html);
         if (!quiet) XQSound.play('wrong');

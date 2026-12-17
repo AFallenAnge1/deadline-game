@@ -393,7 +393,7 @@
         ${task.demo && !timed ? `<button class="showme" data-demo="${task.demo}">👀 Watch Pip do it</button>` : ''}
         ${task.steps && !timed ? `<ol class="howto">${task.steps.map(s => `<li>${XQTour.rich(s)}</li>`).join('')}</ol>` : ''}
         ${task.hints.slice(0, used).map(h => `<p class="hint">💡 ${esc(h)}</p>`).join('')}
-        ${used < task.hints.length && !attempt.passed[task.id] && !done ? `<button class="link" data-hint="${task.id}">Hint ${timed ? `(−${HINT_COSTS[used]} pts)` : '(free in warm-up)'}</button>` : ''}
+        ${used < task.hints.length && !(task.fromHints && !timed) && !attempt.passed[task.id] && !done ? `<button class="link" data-hint="${task.id}">Hint ${timed ? `(−${HINT_COSTS[used]} pts)` : '(free in warm-up)'}</button>` : ''}
       </section>`;
     }).join('');
 

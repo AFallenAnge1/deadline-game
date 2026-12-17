@@ -27,7 +27,7 @@
   // The four things to do in a mission, and which are done.
   function checklist(level, p) {
     // The basics chapter counts too: many missions have no task demos, only the walkthrough.
-    const chapters = ['basics', ...level.guided.tasks.map(t => t.demo).filter(Boolean)];
+    const chapters = ['basics', ...level.guided.tasks.filter(t => !t.optionalDemo).map(t => t.demo).filter(Boolean)];
     return [
       { step: 'learn', name: 'Watch Pip', done: chapters.every(c => (p.learned || {})[c]) },
       { step: 'practice', name: 'Try it', done: level.guided.tasks.every(t => (p.tried || {})[t.id]) },
