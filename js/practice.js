@@ -766,6 +766,18 @@
       input.select();
     }
 
+    // F2 or a double-click opens what the cell already holds, with the cursor at the end.
+    function openCell() {
+      if (me.editing || me.view !== mission.taskSheet) return;
+      if (given(me.selected)) return tell('That cell is already filled in for you. Click a yellow cell.');
+      me.editing = me.selected;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      tell('');
+      showNext(false);
+      redraw();
+    }
+
     function tell(html, good) {
       $('.try-why').hidden = true;
       feedback.innerHTML = html;
@@ -903,6 +915,9 @@
         return redraw();
       }
       me.toldPoint = false;
+      const twice = me.press && me.press.ref === ref && e.timeStamp - me.press.time < 450;
+      me.press = { ref, time: e.timeStamp };
+      if (twice && ref === me.selected) return openCell();
       if (me.editing && !commit(false)) return;
       me.returnCol = null;
       if (me.view === mission.taskSheet) select(ref);
@@ -974,6 +989,9 @@
       } else if (e.key === 'Escape') {
         if (me.view !== mission.taskSheet) switchTo(mission.taskSheet);
         select(me.editing || me.selected);
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        openCell();
       } else if (e.key === 'F4') {
         e.preventDefault();
         let at = 0;

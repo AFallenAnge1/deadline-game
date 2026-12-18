@@ -2,7 +2,8 @@
  * "Pip shows you": a guide character on a pretend Excel screen. The player does each click.
  * The words and steps live in /levels (see level1-tour.js).
  *
- * step = { say, point?, show?:effects, do?:{click|key|type|fill|drag|move}, then?:effects }
+ * step = { say, point?, show?:effects, do?:{click|key|type|fill|drag|move|edit}, then?:effects }
+ * edit: [ref, text] opens the cell for real (F2, double-click or typing) until it reads text.
  * effects = { sheet, active, edit, formula, range, values, glow, bar, saved }
  */
 (function () {
@@ -242,6 +243,7 @@
     if (d.type) {
       return `<label class="typing">Type <code>${esc(d.type)}</code> <input id="pip-type" autocomplete="off" spellcheck="false" size="${Math.max(8, d.type.length + 3)}"></label>`;
     }
+    if (d.edit) return `<span class="turn">✍️ Your turn: double-click ${esc(d.edit[0])} (or press <kbd>F2</kbd>), fix it, then press <kbd>Enter</kbd>.</span>`;
     if (d.click) return '<span class="turn">👆 Your turn: click the glowing spot.</span>';
     if (d.fill) return `<span class="turn">✊ Your turn: hold the little square, drag ${d.across ? 'right' : 'down'}, let go.</span>`;
     if (d.move) return `<span class="turn">✊ Your turn: hold ${esc(d.move[0].split(':')[1])}, drag it into the ${esc({ rows: 'Rows', cols: 'Columns', values: 'Values', filters: 'Filters' }[d.move[1].split(':')[1]])} box, let go.</span>`;
@@ -278,6 +280,7 @@
     const current = () => chapter.steps[session.index];
     const targetOf = step => {
       const d = step.do || {};
+      if (d.edit) return `cell:${d.edit[0]}`;
       return d.click || (d.fill ? 'handle' : (d.move ? d.move[0] : (d.drag ? `cell:${d.drag[0]}` : step.point)));
     };
     const find = t => t && screen.querySelector(`[data-t="${t}"]`);
@@ -388,6 +391,56 @@
       }, 800);
     }
 
+    // Editing inside a cell, as in Excel. `text` is what the box starts with.
+    function openEdit(text) {
+      const [ref, wanted] = current().do.edit;
+      const td = find(`cell:${ref}`);
+      if (!td || session.busy || td.querySelector('.xl-edit')) return;
+      const index = session.index, before = td.textContent;
+      const box = document.createElement('input');
+      box.className = 'xl-edit';
+      box.setAttribute('aria-label', `Editing ${ref}`);
+      box.setAttribute('spellcheck', 'false');
+      box.autocomplete = 'off';
+      box.value = text === undefined ? before : text;
+      td.textContent = '';
+      td.appendChild(box);
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(box.value.length, box.value.length);
+      const bar = screen.querySelector('.xl-formula');
+      bar.textContent = box.value;
+      let done = false;
+      const finish = keep => {
+        if (done || session !== mine || session.index !== index) return;
+        done = true;
+        if (keep && box.value.trim() === wanted) return succeed();
+        td.textContent = before;
+        bar.textContent = before;
+        if (keep) oops(`That reads "${box.value}". It should read "${wanted}". Open ${ref} and try again.`);
+      };
+      box.addEventListener('input', () => { bar.textContent = box.value; });
+      box.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      box.addEventListener('blur', () => { if (box.isConnected) finish(box.value !== before); });
+    }
+    let lastPress = -1000;
+    screen.addEventListener('pointerdown', e => {
+      const d = current().do;
+      if (!d || !d.edit || session.busy || e.target.closest('.xl-edit')) return;
+      const hit = e.target.closest('[data-t^="cell:"]');
+      if (!hit) return;
+      e.preventDefault();
+      const open = screen.querySelector('.xl-edit');
+      if (open) open.blur();
+      if (hit.dataset.t !== `cell:${d.edit[0]}`) return oops(`Not that one. Double-click ${d.edit[0]}.`);
+      // Two quick presses on the cell open it, like a double-click.
+      if (e.timeStamp - lastPress < 500) openEdit();
+      lastPress = e.timeStamp;
+    });
+
     screen.addEventListener('click', e => {
       const d = current().do;
       if (!d || !d.click || session.busy) return;
@@ -460,6 +513,15 @@
     session.onKey = e => {
       if (e.repeat || ['Shift', 'Control', 'Alt', 'Meta', 'Fn'].includes(e.key)) return;
       const d = current().do;
+      if (d && d.edit) {
+        if (e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input, textarea, select'))) return;
+        if (e.key === 'F2') openEdit();
+        else if (e.key === 'Backspace') openEdit('');
+        else if (e.key.length === 1) openEdit(e.key);
+        else return;
+        e.preventDefault();
+        return;
+      }
       if (!d || !d.key) return;
       const parts = [];
       if (e.ctrlKey || e.metaKey) parts.push('Ctrl');

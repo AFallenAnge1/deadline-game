@@ -26,9 +26,7 @@
       ]),
 
       chapter('fixword', 'Task 1: fix a spelling', [
-        { say: 'E1 is spelled wrong. Click it.', do: { click: 'cell:E1' }, then: { active: 'Stock!E1' } },
-        { say: 'Press [[F2]] to edit inside the cell. Double-clicking does the same.', point: 'cell:E1', do: { key: 'F2' }, then: {} },
-        { say: 'Now you would type the missing d. Then press [[Enter]] to keep it.', point: 'cell:E1', do: { key: 'Enter' }, then: { op: ['E1', 'retype', 'Address'], active: null } },
+        { say: 'E1 is spelled wrong. Double-click it, or press [[F2]]. Add the missing d, then press [[Enter]].', point: 'cell:E1', show: { active: 'Stock!E1' }, do: { edit: ['E1', 'Address'] }, then: { op: ['E1', 'retype', 'Address'], active: null } },
         { say: 'Fixed. Now you try Task 1.', point: 'cell:E1', happy: true }
       ]),
 
